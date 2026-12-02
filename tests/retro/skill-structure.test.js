@@ -12,6 +12,9 @@ const path = require('path');
 const SKILL_DIR = path.resolve(__dirname, '..', '..', 'skills', 'retro');
 const read = (...p) => fs.readFileSync(path.join(SKILL_DIR, ...p), 'utf8');
 const skill = read('SKILL.md');
+// Rare cases and persistence detail live in references loaded on demand (#130).
+const scope = read('references', 'session-scope.md');
+const persistence = read('references', 'persistence.md');
 const scriptsSrc = fs
   .readdirSync(path.join(SKILL_DIR, 'scripts'))
   .filter((f) => f.endsWith('.js'))
@@ -28,11 +31,9 @@ test('SKILL.md sections appear in the decided order', () => {
   const order = [
     '## Runtime and resources',
     '## Quando lanciarla',
-    '## Compatibilita della sessione',
     '## Passo 0',
     '## Le sei domande',
     '## Ambiente',
-    '## Domanda di chiusura',
     '## Ship handoff',
     '## Persistenza',
     '## Report finale',
@@ -55,8 +56,10 @@ test('Ambiente block points to the lens reference, states the invariant and the 
   const block = skill.slice(idx(skill, '## Ambiente'), idx(skill, '## Ship handoff'));
   assert(block.includes('references/environment-lens.md'));
   assert(/non legge mai un file di configurazione/.test(block));
+  assert(block.includes('bloccante · costoso · attrito · strutturale'), 'severity order missing from Ambiente');
+  assert(block.includes('references/persistence.md'), 'Ambiente does not point to the severity table');
   for (const level of ['bloccante', 'costoso', 'attrito', 'strutturale']) {
-    assert(new RegExp(`\\| ${level} \\|`).test(block), `severity level missing: ${level}`);
+    assert(new RegExp(`\\| ${level} \\|`).test(persistence), `severity level missing: ${level}`);
   }
 });
 
@@ -117,7 +120,7 @@ test('Q6-to-proposal rule and the automation routing map are wired to evidence t
   }
   const questions = skill.slice(idx(skill, '## Le sei domande'), idx(skill, '## Ambiente'));
   assert(questions.includes('**Da Q6 a proposta**') && questions.includes('(da Q6)'), 'Q6 proposal rule missing');
-  const categories = skill.slice(idx(skill, 'Categorie:'), idx(skill, 'Cap unico'));
+  const categories = persistence.slice(idx(persistence, 'Categorie:'), idx(persistence, 'Cap unico'));
   for (const route of ['slash command', 'skill', 'subagent', '`[knowledge]`']) {
     assert(categories.includes(route), `automation routing map misses ${route}`);
   }
@@ -137,7 +140,8 @@ test('Q2/Q3 actions, closing question and project-issue destination are wired (A
     assert(questions.includes(value), `Azione value missing: ${value}`);
   }
 
-  const closing = skill.slice(idx(skill, '## Domanda di chiusura'), idx(skill, '## Ship handoff'));
+  // the closing question lives inside Q2 (#130)
+  const closing = questions.slice(questions.indexOf('2. **'), questions.indexOf('3. **'));
   assert(
     closing.includes('Is there anything else substantial that is worth saving for later from the context of this session?'),
     'closing question is not verbatim',
@@ -146,7 +150,7 @@ test('Q2/Q3 actions, closing question and project-issue destination are wired (A
   assert(closing.includes('attribuzione non verificata'), 'unverified-attribution note missing');
   assert(closing.includes('Persistenza'), 'closing step does not point to Persistenza');
 
-  const persist = skill.slice(idx(skill, '## Persistenza'), idx(skill, '## Report finale'));
+  const persist = persistence;
   assert(/\| Issue nel repo del progetto \|.*\| Proposta — aspetta l'ok \|/.test(persist), 'project-issue row missing');
   assert(persist.includes('non esegue `gh issue create`'), 'project-issue rule must forbid gh issue create');
 
@@ -159,9 +163,11 @@ test('Q2/Q3 actions, closing question and project-issue destination are wired (A
 });
 
 test('proposal shape rules and the agents-md handoff are wired (ADR 0015)', () => {
-  const persist = skill.slice(idx(skill, '## Persistenza'), idx(skill, '## Report finale'));
-  const shape = persist.slice(persist.indexOf('### Forma della proposta'));
-  assert(persist.includes('### Forma della proposta'), 'Forma della proposta missing inside Persistenza');
+  const persist = persistence;
+  const shape = persist.slice(persist.indexOf('## Forma della proposta'));
+  assert(persist.includes('## Forma della proposta'), 'Forma della proposta missing from references/persistence.md');
+  const pointer = skill.slice(idx(skill, '## Persistenza'), idx(skill, '## Report finale'));
+  assert(pointer.includes('references/persistence.md'), 'Persistenza does not point to references/persistence.md');
   for (const needle of ['meccanic', 'hook', 'Puntatore prima del contenuto', '`prova:`', '`ripristino:`', 'references/writing-for-agents.md']) {
     assert(shape.includes(needle), `Forma della proposta misses: ${needle}`);
   }
@@ -185,10 +191,12 @@ test('ambiente proposal shape: guard / pointer (#105)', () => {
 });
 
 test('Q1-Q4 and Q6 are not applicable for any non-current transcript, whatever flag selects it (#99)', () => {
-  const when = skill.slice(idx(skill, '## Quando lanciarla'), idx(skill, '## Compatibilita della sessione'));
+  const when = scope.slice(idx(scope, '## Sessione compattata o non corrente'), idx(scope, '## Compatibilita della sessione'));
   for (const needle of ['--transcript', '--session', 'memoria del lavoro', 'non applicabile', 'Q1', 'Q2', 'Q3', 'Q4', 'Q6', 'identità con la conversazione corrente']) {
-    assert(when.includes(needle), `"Quando lanciarla" misses: ${needle}`);
+    assert(when.includes(needle), `session-scope.md misses: ${needle}`);
   }
+  const pointer = skill.slice(idx(skill, '## Quando lanciarla'), idx(skill, '## Passo 0'));
+  assert(pointer.includes('references/session-scope.md') && pointer.includes('non applicabile'), 'Quando lanciarla does not point to session-scope.md');
 });
 
 test('Passo 0 shows the --session/--transcript forms and where diff: reads its cwd (#98)', () => {

@@ -29,6 +29,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `retro`: `SKILL.md` is a 12 KB core (Passo 0, the six questions, Ambiente, Ship handoff, report, anti-patterns), down
+  from ~26 KB. Rare session cases (compacted or non-current transcript, Codex, transcript selection) moved to
+  `references/session-scope.md`, and the persistence detail (destinations, proposal shape, memory steps, severity
+  table, categories, caps) to `references/persistence.md`, both read on demand. The closing question is now part of
+  Q2, and the report has an output budget (≲ 900 words). `--list` prints only the candidates and `selected by`, not
+  the evidence. No content rule changed. (#130)
+
 - `scaffold-feature`, `audit-domain-layer`, `audit-data-layer`, `audit-application-layer`: one set of conventions across the
   scaffold and the audit rules. Entities have no serialization (`fromMap`/`toMap`/`toEntity()` live in `data/models`), plural
   folders `domain/{entities,repositories,exceptions}`, `data/{models,repositories}`, `application/`,

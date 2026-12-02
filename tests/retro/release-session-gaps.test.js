@@ -210,12 +210,12 @@ test('#4 a push to an integration branch and a writing curl are actions; a probe
 });
 
 // ---------------------------------------------------------------- issue 5: budget and --list
-test('#5a SKILL.md stays under the 12 KB core budget (rare cases live in references/)', { todo: 'issue #130' }, () => {
+test('#5a SKILL.md stays under the 12 KB core budget (rare cases live in references/)', () => {
   const size = fs.statSync(path.join(ROOT, 'skills', 'retro', 'SKILL.md')).size;
   assert.ok(size <= 12 * 1024, `SKILL.md is ${size} bytes; load-on-every-run budget is 12288`);
 });
 
-test('#5b --list prints only the candidate list, not the whole evidence', { todo: 'issue #130' }, () => {
+test('#5b --list prints only the candidate list, not the whole evidence', () => {
   const file = build([sh('echo hi', 'hi')]);
   const out = evidence(file, ['--list']);
   assert.match(out, /candidates/);

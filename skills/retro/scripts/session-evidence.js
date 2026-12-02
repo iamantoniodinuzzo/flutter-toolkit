@@ -23,7 +23,7 @@
 //                                     (default 6) the output carries a WARNING plus a candidate
 //                                     list (cwd-slug dir and `<slug>-*` siblings, e.g. monorepo
 //                                     apps). If exactly one candidate is fresh it is selected.
-//                                     --list prints the candidate list unconditionally.
+//                                     --list prints only the header and the candidate list, never the evidence (#130).
 // A WARNING means the evidence is UNVERIFIED — same as "no transcript found", never a clean
 // session.
 //
@@ -680,7 +680,7 @@ function main() {
   let claimedFailed = new Set();
   let claimedChecks = new Set();
   let claimedBy = new Map();
-  if (!configAudit) {
+  if (!configAudit && !list) {
     const sub = codex ? { st: lens.newState(), branches: [], roots: [] } : scanSubagents(transcriptPath);
     const subDenials = [...sub.st.denials].map((d) => {
       const u = d.id && sub.st.uses.get(d.id);
@@ -785,6 +785,11 @@ function main() {
     if (!candidates.length) header.push('  (none found for this cwd slug)');
   }
   header.push('');
+  // --list is for choosing a session: candidates and `selected by` only, no evidence (#130).
+  if (list) {
+    console.log(header.join('\n'));
+    return;
+  }
 
   const out = [];
   const totalErrors = [...errorsByTool.values()].reduce((s, r) => s + r.count, 0);
