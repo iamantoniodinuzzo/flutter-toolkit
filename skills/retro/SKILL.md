@@ -56,7 +56,7 @@ Answer all six, in this order, as separate sections:
 
 `ambiente:` con almeno un segnale acceso → leggi `references/environment-lens.md` prima di scrivere il blocco; senza segnali o con «non valutato», non leggerlo. Blocco dopo Q6, solo evidenze: una riga per categoria accesa; «ambiente: nessun segnale» solo se lo script lo stampa, «ambiente: non valutato» se la riga manca o lo dice.
 
-**Invariante: la prova è sempre un evento del transcript. `retro` non legge mai un file di configurazione** (`CLAUDE.md`, `settings`, hook, `agents/`): giudicarli è il lavoro di `tune-setup`, su richiesta esplicita. Un guasto transitorio (`automode-unavailable`, un `toolDenialKind` non noto) resta un numero in `rifiuti:`, mai una proposta.
+**Invariante: la prova è sempre un evento del transcript. `retro` non legge mai un file di configurazione** (`CLAUDE.md`, `settings`, hook, `agents/`); i soli trigger `on:` della CI li legge lo script (ADR 0016). Giudicarli è il lavoro di `tune-setup`, su richiesta esplicita. Un guasto transitorio (`automode-unavailable`, un `toolDenialKind` non noto) resta un numero in `rifiuti:`, mai una proposta.
 
 Ogni proposta, di qualsiasi tag, porta una severità, in quest'ordine: bloccante · costoso · attrito · strutturale (prove e spareggio in `references/persistence.md`).
 

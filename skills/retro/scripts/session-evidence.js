@@ -47,6 +47,8 @@
 //   azioni esterne:  irreversible actions outside the repo (deploy, workflow dispatch, push of tags or
 //                    of an integration branch, IAM, writing curl, release, publish) and the later
 //                    read-only probe that verified each one (external-actions.js, #129; transcript only).
+//   ambiente also carries ci-triggers.js (#131, ADR 0016): after a direct merge with no PR, the `on:`
+//   triggers of .github/workflows in the session cwd, the only file read retro admits.
 // Codex is best-effort: the diff anchors on session_meta.git.commit_hash, ambiente and
 // standardizzazione are declared not evaluated, and a cli_version outside the observed range
 // carries a WARNING.
@@ -94,6 +96,7 @@ const lens = require('./retro-lens.js');
 const sessionDiff = require('./session-diff.js');
 const standardize = require('./standardize-lens.js');
 const external = require('./external-actions.js');
+const ciTriggers = require('./ci-triggers.js');
 
 const OUTPUT_LINE_CAP = 40;
 // CONFIG_AUDIT_LINE_CAP (ADR 0008 decision 2) is deliberately a SEPARATE constant from
@@ -690,7 +693,8 @@ function main() {
     if (codex) {
       ambiente = { block: ['ambiente: non valutato su Codex (best-effort: nessun segnale ambiente, non è una sessione pulita)'] };
     } else {
-      ambiente = lens.evaluate(st, { excerpt: inputExcerpt, roots }, subDenials);
+      const ciLine = ciTriggers.unwiredLine(st.cwd, ciTriggers.directMerge(st));
+      ambiente = lens.evaluate(st, { excerpt: inputExcerpt, roots, ciLine }, subDenials);
       claimedFailed = ambiente.claimedFailed;
       claimedChecks = ambiente.claimedChecks;
       claimedBy = ambiente.claimedBy;

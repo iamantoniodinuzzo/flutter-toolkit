@@ -228,3 +228,28 @@ test('retro description and Codex short_description mention the environment lens
   assert(/short_description: ".*environment.*"/.test(meta));
   assert(meta.includes('default_prompt: "Use $retro to handle the requested retro task."'));
 });
+
+test('the unread-file list stays the one of ADR 0011/0016; the CI read is the script\'s only exception (#131)', () => {
+  const LIST = '(`CLAUDE.md`, `settings`, hook, `agents/`)';
+  const block = skill.slice(idx(skill, '## Ambiente'), idx(skill, '## Ship handoff'));
+  const invariant = block.slice(block.indexOf('**Invariante'), block.indexOf('\n', block.indexOf('**Invariante')));
+  assert(invariant.includes(`non legge mai un file di configurazione** ${LIST}`), 'SKILL.md invariant list changed');
+  assert(invariant.includes('ADR 0016') && invariant.includes('trigger `on:`'), 'SKILL.md does not name the CI exception');
+
+  const repo = path.resolve(SKILL_DIR, '..', '..');
+  const adr16 = fs.readFileSync(path.join(repo, 'docs', 'adr', '0016-retro-ci-trigger-read.md'), 'utf8');
+  assert(adr16.includes(LIST.replace(/^\(|\)$/g, '')), 'ADR 0016 does not carry the same list');
+  assert(/rejected/.test(adr16) && adr16.includes('## Measured cost'), 'ADR 0016 misses the rejections or the cost');
+  assert(fs.readFileSync(path.join(repo, 'docs', 'adr', '0011-retro-v3-environment-lens.md'), 'utf8').includes('Amended by [ADR 0016]'));
+  const checklist = fs.readFileSync(path.join(__dirname, 'BEHAVIOR_CHECKLIST.md'), 'utf8');
+  assert(/\| 5 \| Nessuna lettura di file di configurazione \|.*`CLAUDE\.md`, `settings`, hook, `agents\/`/.test(checklist), 'checklist row 5 list changed');
+  assert(/\| 25 \| \(ADR 0016\)/.test(checklist) && /\| 26 \| La riga 5 resta vera/.test(checklist), 'checklist rows 25-26 missing');
+
+  const lens = read('references', 'environment-lens.md');
+  assert(lens.includes('ADR 0016') && lens.includes('.github/workflows'), 'lens does not describe the CI read');
+  const ciSrc = read('scripts', 'ci-triggers.js');
+  for (const name of ['CLAUDE.md', 'AGENTS.md', 'settings', 'agents/', 'hook']) {
+    assert(!ciSrc.includes(name), `ci-triggers.js mentions ${name}`);
+  }
+  assert(!/require\('\.\/ci-triggers/.test(read('scripts', 'retro-lens.js')), 'retro-lens.js must stay file-free');
+});
