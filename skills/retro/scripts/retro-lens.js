@@ -371,7 +371,7 @@ function denialPairs(denials) {
 // "Dedup tra blocco Ambiente e Q1/Q5"). A call is claimed only if its category is lit, so a
 // fact never vanishes from the report.
 function evaluate(st, ctx, extraDenials) {
-  const { excerpt, roots } = ctx;
+  const { excerpt, roots, ciLine } = ctx;
   const denials = st.denials.concat(extraDenials || []);
   const claimedFailed = new Set();
   const claimedBy = new Map(); // tool_use id -> section that claimed it (#100)
@@ -415,6 +415,9 @@ function evaluate(st, ctx, extraDenials) {
   const checksLit =
     srcEdits.length > 0 &&
     (checkUses.length === 0 || editsAfter.length > 0 || failedChecks.length >= CHECK_FAILED_MIN);
+  // Direct merge with no CI on that push (#131, ADR 0016): computed by ci-triggers.js from the
+  // session cwd, passed in so this module still reads no file. Same signal, one proposal.
+  const ciLit = !!ciLine;
   if (checksLit) {
     failedChecks.forEach((u) => claim(u.id, CLAIM_SECTIONS[1]));
     checkUses.forEach((u) => claimedChecks.add(u.id));
@@ -529,6 +532,7 @@ function evaluate(st, ctx, extraDenials) {
           `${editsAfter.length} edit di sorgenti dopo l'ultimo check (${new Set(editsAfter.map((e) => norm(e.file))).size} file)`;
     lines.push(`  automated checks [attrito]: ${desc}`);
   }
+  if (ciLit) lines.push(checksLit ? `    ${ciLine}` : `  automated checks [attrito]: ${ciLine}`);
   if (navLit) {
     lines.push(
       `  navigation [attrito]: ${emptySearches} ricerche a vuoto, ${readMisses} Read su path inesistente` +
@@ -559,7 +563,7 @@ function evaluate(st, ctx, extraDenials) {
     }
     if (bySize.length > AGENTS_MD_LIST_MAX) lines.push(`    ... +${bySize.length - AGENTS_MD_LIST_MAX} file`);
   }
-  const litCount = [infoLit, checksLit, navLit, econLit, agentsLit].filter(Boolean).length;
+  const litCount = [infoLit, checksLit || ciLit, navLit, econLit, agentsLit].filter(Boolean).length;
 
   let block;
   if (!litCount) block = ['ambiente: nessun segnale'];

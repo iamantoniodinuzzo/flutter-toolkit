@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `retro`: `automated checks` also fires when the session merged straight into the integration branch (`git push` to
+  `main`/`master`/`develop` or `git finish`, no PR) and no GitHub Actions workflow runs on that push. The script reads
+  only the workflows' `on:` triggers, and only after that merge; with no workflow the line is silent. Keyword dedup and
+  a proposal ledger were rejected (ADR 0016). (#131)
+
 - `retro`: Passo 0 block `azioni esterne: N (verificate M)`, listing irreversible actions outside the repo (deploy,
   workflow dispatch, push of tags or to `main`/`master`/`develop`, IAM, writing `curl`, release, publish,
   `kubectl`/`terraform apply`) with their result and the later read-only probe that verified each one. It reads only the

@@ -714,3 +714,80 @@ test('real-shape canary: the sanitized Claude fixture is read in full, replayed 
   assert.match(out, /information access \[bloccante\]: rifiuti automode-blocked x1/);
   assert.match(out, / x3 echo placeholder/); // 3 distinct tool_use ids; the 2 blob replays add nothing
 });
+
+// ============================================ automated checks: unwired CI (#131) ====
+
+const ci = require(path.resolve(__dirname, '..', '..', 'skills', 'retro', 'scripts', 'ci-triggers.js'));
+
+function workflows(env, files) {
+  const dir = path.join(env.cwd, '.github', 'workflows');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+}
+const PR_ONLY = { 'ci.yml': 'name: ci\non: pull_request\njobs: {}\n', 'nightly.yml': 'on:\n  schedule:\n    - cron: "0 3 * * *"\njobs: {}\n' };
+
+test('automated checks/unwired CI: a direct push to develop with PR-only and nightly workflows fires, naming both (#131)', () => {
+  const env = makeEnv();
+  workflows(env, PR_ONLY);
+  write(env, 'c1', shell(env, 'c1', 1, 'git push origin develop', 'ok', false));
+  const amb = block(run(env, ['--session', 'c1']), 'ambiente:');
+  assert.match(amb, /^ambiente: 1 segnali/);
+  assert.match(amb, /automated checks \[attrito\]: merge diretto su develop senza PR; nessun workflow CI gira a quel push \(ci\.yml: pull_request; nightly\.yml: schedule\)/);
+});
+
+test('automated checks/unwired CI: silent when a workflow runs on that push, with no workflow dir, or with no direct merge (#131)', () => {
+  const env = makeEnv();
+  write(env, 'c2', shell(env, 'c2', 1, 'git push origin develop', 'ok', false));
+  assert.match(run(env, ['--session', 'c2']), /^ambiente: nessun segnale$/m); // no .github/workflows
+
+  workflows(env, { ...PR_ONLY, 'push.yml': 'on:\n  push:\n    branches: [develop]\njobs: {}\n' });
+  assert.match(run(env, ['--session', 'c2']), /^ambiente: nessun segnale$/m); // a workflow runs on the push
+
+  const env2 = makeEnv();
+  workflows(env2, PR_ONLY);
+  write(env2, 'c3', shell(env2, 'c3', 1, 'git push -u origin feature/131_x', 'ok', false));
+  assert.match(run(env2, ['--session', 'c3']), /^ambiente: nessun segnale$/m); // feature push only
+  write(env2, 'c3', [...shell(env2, 'c3', 1, 'gh pr create --fill', 'ok', false), ...shell(env2, 'c3', 2, 'git push origin develop', 'ok', false)]);
+  assert.match(run(env2, ['--session', 'c3']), /^ambiente: nessun segnale$/m); // a PR in the session
+  write(env2, 'c3', shell(env2, 'c3', 1, 'git push origin develop', 'rejected', true));
+  assert.match(run(env2, ['--session', 'c3']), /^ambiente: nessun segnale$/m); // the push failed
+});
+
+test('automated checks/unwired CI: git finish counts as a merge into develop; with an edit signal it is a sub-line (#131)', () => {
+  const env = makeEnv();
+  workflows(env, PR_ONLY);
+  write(env, 'c4', shell(env, 'c4', 1, 'printf "Y\nY\nY\n" | git finish --json', 'ok', false));
+  assert.match(run(env, ['--session', 'c4']), /automated checks \[attrito\]: merge diretto su develop senza PR/);
+
+  write(env, 'c4', [...edit(env, 'c4', 1, src(env)), ...shell(env, 'c4', 2, 'git finish --json', 'ok', false)]);
+  const amb = block(run(env, ['--session', 'c4']), 'ambiente:');
+  assert.match(amb, /^ambiente: 1 segnali/); // same signal, counted once
+  assert.match(amb, /\n {2}automated checks \[attrito\]: nessun check eseguito.*\n {4}merge diretto su develop senza PR/);
+});
+
+test('ci-triggers: on: parser and push-trigger rule (#131)', () => {
+  const on = (t) => ci.parseOn(t);
+  assert.deepStrictEqual([...on('on: push\n').keys()], ['push']);
+  assert.deepStrictEqual([...on('on: [push, pull_request]\n').keys()], ['push', 'pull_request']);
+  assert.deepStrictEqual([...on('on:\n  - push\n  - workflow_dispatch\n').keys()], ['push', 'workflow_dispatch']);
+  assert.strictEqual(on('name: x\njobs: {}\n'), null);
+  assert.strictEqual(on('on: {push: {}}\n'), null); // flow map: not understood → silence
+
+  const runs = (t, b) => ci.runsOnPush(on(t), b);
+  assert.strictEqual(runs('on: push\n', 'main'), true);
+  assert.strictEqual(runs('on: pull_request\n', 'main'), false);
+  assert.strictEqual(runs('on:\n  push:\n    branches: [master, develop]\n', 'develop'), true);
+  assert.strictEqual(runs('on:\n  push:\n    branches:\n      - "release/**"\n      - main\n', 'develop'), false);
+  assert.strictEqual(runs('on:\n  push:\n    branches: ["dev*"]\n', 'develop'), true);
+  assert.strictEqual(runs('on:\n  push:\n    branches-ignore: [develop]\n', 'develop'), false);
+  assert.strictEqual(runs('on:\n  push:\n    tags:\n      - \'v*\'\n', 'develop'), false); // tag-only push filter
+  assert.strictEqual(runs('on:\n  push:\n    paths: ["lib/**"]\n', 'develop'), true);
+  assert.strictEqual(runs('on:\n  push:\n    branches: [main, "!main-old"]\n', 'develop'), true); // negation → fail-safe
+});
+
+test('ci-triggers: this repo\'s own workflows run on a push to develop, so the line stays silent (#131)', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  const read = [];
+  assert.strictEqual(ci.unwiredLine(root, 'develop', (f) => (read.push(f), fs.readFileSync(f, 'utf8'))), null);
+  assert(read.every((f) => f.includes(path.join('.github', 'workflows'))), 'read outside .github/workflows');
+});
