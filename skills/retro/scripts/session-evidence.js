@@ -704,6 +704,7 @@ function main() {
       worktreeRoots: sub.roots,
       anchorCommit: codexMeta && codexMeta.commit ? codexMeta.commit : null,
       editPaths,
+      commits: lens.sessionCommits(st).concat(lens.sessionCommits(sub.st)),
       deniedLine: lens.denialPairs(st.denials.concat(sub.st.denials)) + ' (transcript principale + subagent)',
     });
   }
