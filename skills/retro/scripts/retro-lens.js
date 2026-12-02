@@ -275,8 +275,23 @@ function shellCommand(use) {
     : null;
 }
 
+const NOT_FOUND_NAME_RES = [/term '([^']+)' is not recognized/i, /(\S+): command not found/i];
+const cmdToken = (t) => baseName(t).toLowerCase().replace(/\.exe$/, '');
+
+// A "not found" whose name is no token of the command the agent ran is the agent's own slip,
+// not a missing binary: PowerShell's `& $c[0] x` with $c a string runs the command named by
+// its first character, `C` (#126). Exit 127 with no name in the text is never a slip.
+function isSyntaxSlip(use, text) {
+  const cmd = shellCommand(use);
+  if (!cmd || !NOT_FOUND_RE.test(text)) return false;
+  const m = NOT_FOUND_NAME_RES.map((re) => re.exec(text)).find(Boolean);
+  if (!m) return false;
+  const tokens = new Set(cmd.split(/[\s'"`;|&()]+/).filter(Boolean).map(cmdToken));
+  return !tokens.has(cmdToken(m[1]));
+}
+
 function notFoundName(use, text) {
-  const m = /term '([^']+)' is not recognized/i.exec(text) || /(\S+): command not found/i.exec(text);
+  const m = NOT_FOUND_NAME_RES.map((re) => re.exec(text)).find(Boolean);
   if (m) return m[1];
   const cmd = shellCommand(use) || '';
   return (normSegment(commandSegments(cmd)[0] || '').split(/\s+/)[0] || 'comando').slice(0, 40);
@@ -337,7 +352,7 @@ function evaluate(st, ctx, extraDenials) {
   const notFound = new Map();
   for (const u of main) {
     const r = st.results.get(u.id);
-    if (!r || !r.isError || !shellCommand(u) || !NOT_FOUND_RE.test(r.text)) continue;
+    if (!r || !r.isError || !shellCommand(u) || !NOT_FOUND_RE.test(r.text) || isSyntaxSlip(u, r.text)) continue;
     claim(u.id, CLAIM_SECTIONS[0]);
     const n = notFoundName(u, r.text);
     notFound.set(n, (notFound.get(n) || 0) + 1);
@@ -530,6 +545,7 @@ module.exports = {
   denialPairs,
   successfulEdits,
   isCheckCommand,
+  isSyntaxSlip,
   commandSegments,
   textOf,
   SHELL_TOOLS,

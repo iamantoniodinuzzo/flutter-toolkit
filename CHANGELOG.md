@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `retro`: a "not found" error whose name is no token of the command the agent ran (PowerShell `& $c[0] …` with `$c` a
+  string looks up `C`) is the agent's syntax slip, not a missing binary: it no longer lights
+  `information access [bloccante]` nor counts in `attribuiti ad ambiente`. (#126)
 - ADR 0001 cites the flavors boundary note at `flutter-flavors/SKILL.md:381-383`; README no longer pins `--ref v3.11.0`. (#56, #111)
 
 ## [4.2.0] - 2026-11-19
