@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `retro`: Passo 0 block `azioni esterne: N (verificate M)`, listing irreversible actions outside the repo (deploy,
+  workflow dispatch, push of tags or to `main`/`master`/`develop`, IAM, writing `curl`, release, publish,
+  `kubectl`/`terraform apply`) with their result and the later read-only probe that verified each one. It reads only the
+  transcript. An unverified action is the first Q1 candidate; a failed and relaunched one goes to Q3. (#129)
+
 - `retro`: `tool errors: N (agente a, ambiente e, transitorio t)`, with each detail line tagged by class (unrecognized
   errors default to `agente`). Q5 now anchors to the `agente` errors; `ambiente` and `transitorio` are one count line,
   and `attribuiti ad ambiente` stays under `Ambiente`. (#127)
