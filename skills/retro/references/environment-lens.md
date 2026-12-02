@@ -31,7 +31,7 @@ Il tipo va nel tag: `[environment: <segnale> · guard]` o `· pointer`. Un guard
 
 ## Falsi positivi già filtrati dallo script
 
-Non riaprirli a mano: un comando conta come check solo in posizione di comando (mai dentro un `--body` o un argomento), un edit è «di sorgente» solo sotto il cwd della sessione, una rilettura dopo un Edit riuscito non conta. Uno script del progetto (lanciato direttamente o via `pwsh`/`bash`/`node`/…) conta come check se il nome del file contiene la parola intera `test`, `analyze`, `format`, `lint` o `check`: «nessun check eseguito» non vale per i wrapper. Se una riga ti sembra comunque sbagliata, citala come dubbia invece di proporre.
+Non riaprirli a mano: un «comando non trovato» il cui nome non è un token del comando eseguito (`& $c[0] …` con `$c` stringa fa cercare `C`) è uno slip dell'agente, non un binario assente, e non accende information access; un comando conta come check solo in posizione di comando (mai dentro un `--body` o un argomento), un edit è «di sorgente» solo sotto il cwd della sessione, una rilettura dopo un Edit riuscito non conta. Uno script del progetto (lanciato direttamente o via `pwsh`/`bash`/`node`/…) conta come check se il nome del file contiene la parola intera `test`, `analyze`, `format`, `lint` o `check`: «nessun check eseguito» non vale per i wrapper. Se una riga ti sembra comunque sbagliata, citala come dubbia invece di proporre.
 
 ## Flutter-aware, con fallback generico
 

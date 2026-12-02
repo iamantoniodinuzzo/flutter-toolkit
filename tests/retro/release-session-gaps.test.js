@@ -70,7 +70,7 @@ function evidence(file, extra = []) {
 const sh = (command, text, isError = false) => ({ tool: 'Bash', input: { command }, result: { text, isError } });
 
 // ---------------------------------------------------------------- issue 1: false "comando non trovato"
-test('#1 a call-operator-on-a-variable syntax slip is not an "information access [bloccante]" signal', { todo: 'issue #126' }, () => {
+test('#1 a call-operator-on-a-variable syntax slip is not an "information access [bloccante]" signal', () => {
   // PowerShell parses `& $c[0] x` as the command named by the first character of $c.
   const file = build([
     sh(
