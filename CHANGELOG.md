@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `retro`: `tests/retro/release-session-gaps.test.js`, a harness with one test per gap found by a retro on a release
+  session (#126–#130). Each test is marked `todo` with its issue number until that issue lands. (#125)
+
 ### Changed
 
 - `scaffold-feature`, `audit-domain-layer`, `audit-data-layer`, `audit-application-layer`: one set of conventions across the
