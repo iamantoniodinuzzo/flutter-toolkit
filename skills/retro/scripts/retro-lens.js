@@ -290,6 +290,24 @@ function isSyntaxSlip(use, text) {
   return !tokens.has(cmdToken(m[1]));
 }
 
+// Whose fault a failed call is (#127). Q5 owns `agente`; `ambiente` and `transitorio` are counted, never
+// a Q5 item. Checked in this order; an error no rule recognizes is the declared default, `agente`,
+// so an unknown failure stays in front of Q5 instead of dropping out of every section.
+const ERROR_CLASSES = ['agente', 'ambiente', 'transitorio'];
+const TRANSIENT_ERR_RE = /no verdict|changed this call'?s input|moved to the background|did not complete within/i;
+const AGENT_ERR_RE =
+  /InputValidationError|parameter\b.*\b(?:is )?(?:missing|invalid)|syntax error|ParserError|no (?:such )?tab\b|tab\b.*(?:not found|no longer)/i;
+const ENV_ERR_RE =
+  /^\s*Blocked:|permission denied|denied by|EACCES|ECONNREFUSED|ENOTFOUND|Could not resolve host|unauthori[sz]ed|authentication/i;
+
+function classifyError(use, text) {
+  const t = text || '';
+  if (TRANSIENT_ERR_RE.test(t)) return 'transitorio';
+  if ((use && isSyntaxSlip(use, t)) || AGENT_ERR_RE.test(t)) return 'agente';
+  if (NOT_FOUND_RE.test(t) || ENV_ERR_RE.test(t)) return 'ambiente';
+  return 'agente';
+}
+
 function notFoundName(use, text) {
   const m = NOT_FOUND_NAME_RES.map((re) => re.exec(text)).find(Boolean);
   if (m) return m[1];
@@ -546,6 +564,8 @@ module.exports = {
   successfulEdits,
   isCheckCommand,
   isSyntaxSlip,
+  classifyError,
+  ERROR_CLASSES,
   commandSegments,
   textOf,
   SHELL_TOOLS,

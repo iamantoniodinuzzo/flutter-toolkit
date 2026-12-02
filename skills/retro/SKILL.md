@@ -40,7 +40,7 @@ Usa il percorso **assoluto** (la base directory è mostrata quando la skill vien
 
 `--session`/`--transcript` scelgono una sessione al posto dell'euristica (ordine sotto). `diff:` interroga git nel `cwd` **registrato nel transcript**, non in quello della chiamata: se manca o non esiste su disco (fixture, transcript di un'altra macchina) esce `NON RICAVABILE (cwd della sessione assente)` e lanciarlo da dentro il repo non lo cambia. Il `git status` più sotto legge invece il cwd della chiamata.
 
-Legge il transcript `.jsonl` della sessione corrente (e `subagents/` solo per edit riusciti e rifiuti) ed estrae, in forma aggregata e contando per `id` del `tool_use`: tool call falliti (per tool, con il comando eseguito e la riga d'errore — citabili), comandi shell identici eseguiti più di una volta, file rieditati più di due volte (ultimi due segmenti di path), più quattro blocchi:
+Legge il transcript `.jsonl` della sessione corrente (e `subagents/` solo per edit riusciti e rifiuti) ed estrae, in forma aggregata e contando per `id` del `tool_use`: tool call falliti (`tool errors: N (agente a, ambiente e, transitorio t)`, poi per classe e per tool, con il comando eseguito e la riga d'errore — citabili; un errore non riconosciuto è `agente`), comandi shell identici eseguiti più di una volta, file rieditati più di due volte (ultimi due segmenti di path), più quattro blocchi:
 
 - `diff:` — un diff per branch di sessione, ognuno con uno stato: **ATTRIBUITO** (il diff git coincide con gli edit del transcript, o commit della sessione), **PARZIALE** (anche file non spiegati dal transcript), **NON ATTRIBUIBILE** (diff non vuoto ma non della sessione), **NESSUNA MODIFICA**, **NON RICAVABILE** (git non può rispondere: usa i soli path del transcript, etichettati parziali, e non scrivere mai «nessuna modifica»). La riga `rifiuti:` in coda conta i `toolDenialKind`, subagent inclusi.
 - `attribuiti ad ambiente: N` — chiamate **fallite**, contate per `tool_use` e non per segnale, già reclamate dal blocco `Ambiente`; la riga porta tra parentesi la sezione che le ha reclamate (`information access 1, navigation 1`) e manca se N = 0: citale una volta sola, sotto `Ambiente`, e non ricontarle in Q5.
@@ -65,7 +65,7 @@ git status --porcelain && git branch --show-current
 
 ## Le sei domande
 
-Q1, Q2 e Q4 si ancorano ai file del `diff:` con stato ATTRIBUITO/PARZIALE; con ogni altro stato si ancorano ai soli edit del transcript e il report lo dichiara in una riga. Con `attribuiti ad ambiente: N` e N > 0 Q5 rimanda al blocco `Ambiente`: nessuna voce propria, nessuna «sessione pulita».
+Q1, Q2 e Q4 si ancorano ai file del `diff:` con stato ATTRIBUITO/PARZIALE; con ogni altro stato si ancorano ai soli edit del transcript e il report lo dichiara in una riga. Q5 si ancora agli errori `agente` di `tool errors:`: sono le sue voci. Gli errori `ambiente` e `transitorio` di `tool errors:` Q5 li riporta in una sola riga di conteggio, senza voce né proposta; le chiamate in `attribuiti ad ambiente` restano sotto `Ambiente`. Con uno di questi > 0, nessuna «sessione pulita».
 
 Answer all six, in this order, as separate sections:
 

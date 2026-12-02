@@ -708,7 +708,7 @@ test('real-shape canary: the sanitized Claude fixture is read in full, replayed 
   const out = run(env, ['--transcript', fixture]);
   assert.doesNotMatch(out, /WARNING/);
   assert.match(out, /session: canary-session {2}events: 11 /);
-  assert.match(out, /tool errors: 1\n/);
+  assert.match(out, /tool errors: 1 \(agente 1, ambiente 0, transitorio 0\)\n/); // unrecognized text → declared default (#127)
   assert.match(out, /attribuiti ad ambiente: 1 \(information access 1; vedi blocco Ambiente\)/); // the denied call belongs to the ambiente block
   assert.match(out, /rifiuti: .*automode-blocked=1/);
   assert.match(out, /information access \[bloccante\]: rifiuti automode-blocked x1/);

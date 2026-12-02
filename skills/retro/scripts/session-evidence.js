@@ -36,7 +36,9 @@
 //   ambiente:  five environment signals derived from the transcript only (retro-lens.js, cap
 //              AMBIENTE_LINE_CAP, thresholds are named constants there). Each tool call is counted
 //              once by tool_use id; a failed call claimed by a lit signal leaves `tool errors:` and
-//              `repeated shell commands:` (reported as `attribuiti ad ambiente: N`).
+//              `repeated shell commands:` (reported as `attribuiti ad ambiente: N`). The remaining
+//              `tool errors:` carry a class (retro-lens.js ERROR_CLASSES: agente / ambiente /
+//              transitorio, default agente); Q5 owns only `agente` (#127).
 // Retro v3.1 (ADR 0012) adds a third default-mode block, outside OUTPUT_LINE_CAP and under its own
 // cap (standardize-lens.js, STANDARDIZE_LINE_CAP), also absent under --config-audit:
 //   standardizzazione:  model-issued Skill calls of this session (outcome, identical args) and user
@@ -722,9 +724,11 @@ function main() {
     const u = st.uses.get(id);
     const name = u ? u.name : 'unknown';
     const excerpt = u ? inputExcerpt(u.input) : '';
-    const rec = bump(errorsByTool, `${name}\u0001${excerpt}`, !!(u && u.sidechain));
+    const cls = lens.classifyError(u, r.text);
+    const rec = bump(errorsByTool, `${cls}\u0001${name}\u0001${excerpt}`, !!(u && u.sidechain));
     rec.name = name;
     rec.excerpt = excerpt;
+    rec.cls = cls;
     if (!rec.sample) rec.sample = errorLine(r.text);
   }
   const bashCommandCounts = new Map();
@@ -779,14 +783,20 @@ function main() {
 
   const out = [];
   const totalErrors = [...errorsByTool.values()].reduce((s, r) => s + r.count, 0);
-  out.push(`tool errors: ${totalErrors}`);
+  const byClass = (c) => [...errorsByTool.values()].filter((r) => r.cls === c).reduce((s, r) => s + r.count, 0);
+  out.push(
+    totalErrors
+      ? `tool errors: ${totalErrors} (${lens.ERROR_CLASSES.map((c) => `${c} ${byClass(c)}`).join(', ')})`
+      : 'tool errors: 0'
+  );
+  const classRank = (c) => lens.ERROR_CLASSES.indexOf(c);
   [...errorsByTool.values()]
-    .sort((a, b) => b.count - a.count)
+    .sort((a, b) => classRank(a.cls) - classRank(b.cls) || b.count - a.count)
     .slice(0, TOP_N)
     .forEach((rec) => {
       const ran = rec.excerpt ? ` \`${rec.excerpt}\`` : '';
       out.push(
-        `  ${rec.name} x${rec.count}${rec.sidechain ? ' [subagent]' : ''}${ran} → ${rec.sample}`
+        `  [${rec.cls}] ${rec.name} x${rec.count}${rec.sidechain ? ' [subagent]' : ''}${ran} → ${rec.sample}`
       );
     });
   if (attributed) {
