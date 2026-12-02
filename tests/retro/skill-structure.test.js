@@ -98,6 +98,18 @@ test('labels and states cited in SKILL.md are emitted by the scripts', () => {
   assert(/Q5 si ancora agli errori `agente`/.test(questions), 'Q5 is not anchored to the agente class');
 });
 
+test('external actions evidence is wired to Passo 0, Q1 and Q3 and reads no config (#129)', () => {
+  const passo0 = skill.slice(idx(skill, '## Passo 0'), idx(skill, '## Le sei domande'));
+  assert(passo0.includes('`azioni esterne: N (verificate M)`'), 'Passo 0 does not document azioni esterne');
+  assert(/azioni esterne:[^\n]*mai un file di configurazione/.test(passo0), 'azioni esterne must state it reads no config file');
+  const questions = skill.slice(idx(skill, '## Le sei domande'), idx(skill, '## Ambiente'));
+  const q1 = questions.slice(questions.indexOf('1. **Least confident**'), questions.indexOf('2. **'));
+  const q3 = questions.slice(questions.indexOf('3. **'), questions.indexOf('**Azione (Q2, Q3)**'));
+  assert(q1.includes('`verifica: no`'), 'Q1 does not anchor to unverified external actions');
+  assert(q3.includes('azioni esterne:'), 'Q3 does not cite relaunched external actions');
+  assert(scriptsSrc.includes('azioni esterne: nessuna') && /\bconst EXTERNAL_LINE_CAP\b/.test(scriptsSrc));
+});
+
 test('Q6-to-proposal rule and the automation routing map are wired to evidence the scripts emit (ADR 0012)', () => {
   const passo0 = skill.slice(idx(skill, '## Passo 0'), idx(skill, '## Le sei domande'));
   for (const label of ['`standardizzazione:`', '`repeated user instructions:`', '`ripetute in sessione:`']) {

@@ -44,6 +44,9 @@
 //   standardizzazione:  model-issued Skill calls of this session (outcome, identical args) and user
 //                       instructions repeated across >= 2 distinct sessions of the same project dir
 //                       (proof for a slash-command proposal; a repeat inside one session is friction).
+//   azioni esterne:  irreversible actions outside the repo (deploy, workflow dispatch, push of tags or
+//                    of an integration branch, IAM, writing curl, release, publish) and the later
+//                    read-only probe that verified each one (external-actions.js, #129; transcript only).
 // Codex is best-effort: the diff anchors on session_meta.git.commit_hash, ambiente and
 // standardizzazione are declared not evaluated, and a cli_version outside the observed range
 // carries a WARNING.
@@ -90,6 +93,7 @@ const os = require('os');
 const lens = require('./retro-lens.js');
 const sessionDiff = require('./session-diff.js');
 const standardize = require('./standardize-lens.js');
+const external = require('./external-actions.js');
 
 const OUTPUT_LINE_CAP = 40;
 // CONFIG_AUDIT_LINE_CAP (ADR 0008 decision 2) is deliberately a SEPARATE constant from
@@ -828,7 +832,7 @@ function main() {
   if (!configAudit) {
     const body = out.slice(0, OUTPUT_LINE_CAP);
     const standardizeBlock = standardize.evaluate({ st, userMsgs, transcriptPath, codex: !!codex });
-    console.log(header.concat(diffLines, '', body, '', ambiente.block, '', standardizeBlock).join('\n'));
+    console.log(header.concat(diffLines, '', external.evaluate(st), '', body, '', ambiente.block, '', standardizeBlock).join('\n'));
     return;
   }
 

@@ -177,7 +177,7 @@ test('#3 a session commit git does not know makes the diff NON RICAVABILE, never
 });
 
 // ---------------------------------------------------------------- issue 4: external actions lens
-test('#4 external irreversible actions are listed with their verification status', { todo: 'issue #129' }, () => {
+test('#4 external irreversible actions are listed with their verification status', () => {
   const file = build([
     sh('firebase deploy --only functions --project p', 'Functions deploy had errors with the following functions: fn(europe-west6)', true),
     sh('firebase deploy --only functions:fn --project p', 'Deploy complete!'),
@@ -188,6 +188,25 @@ test('#4 external irreversible actions are listed with their verification status
   ]);
   const out = evidence(file);
   assert.match(out, /azioni esterne: 4 \(verificate 2\)/, 'deploy x2, workflow dispatch, push tag; verified = a later probe/read-back of the same target');
+  assert.match(out, /firebase deploy --only functions --project p  esito errore  verifica: no/);
+  assert.match(out, /gh workflow run [^\n]*esito ok  verifica: sì \(gh run view 1/);
+});
+
+test('#4 a session with no external action prints one quiet line', () => {
+  const out = evidence(build([sh('git push -u origin feature/x', '* [new branch] feature/x -> feature/x'), sh('curl -s https://example.invalid', 'ok')]));
+  assert.match(out, /^azioni esterne: nessuna$/m, 'a push to a feature branch and a read-only curl are not external actions');
+});
+
+test('#4 a push to an integration branch and a writing curl are actions; a probe after the next action does not verify', () => {
+  const out = evidence(
+    build([
+      sh('git push origin develop', 'develop -> develop'),
+      sh('curl -X POST https://example.invalid/hook -d x', '{"ok":true}'),
+      sh('curl -s https://example.invalid/hook', '200'),
+    ])
+  );
+  assert.match(out, /azioni esterne: 2 \(verificate 1\)/);
+  assert.match(out, /git push origin develop  esito ok  verifica: no/);
 });
 
 // ---------------------------------------------------------------- issue 5: budget and --list

@@ -586,6 +586,7 @@ module.exports = {
   classifyError,
   ERROR_CLASSES,
   commandSegments,
+  normSegment,
   textOf,
   SHELL_TOOLS,
   DENIAL_KINDS,
