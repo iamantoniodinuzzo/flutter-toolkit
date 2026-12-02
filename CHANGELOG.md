@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.2.1] - 2026-12-02
 
 ### Added
 
@@ -25,12 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `retro`: `tests/retro/release-session-gaps.test.js`, a harness with one test per gap found by a retro on a release
   session (#126–#130). Each test is marked `todo` with its issue number until that issue lands. (#125)
-
-### Fixed
-
-- `retro`: the `diff:` block and Ship handoff now follow the session's commits, read from the `[<branch> <sha>]` line of
-  `git commit`. A branch created and pushed from a separate worktree is reported as unintegrated work instead of a false
-  `develop [NESSUNA MODIFICA]`, and a session commit git does not know gives `NON RICAVABILE`. (#128)
 
 ### Changed
 
@@ -66,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `retro`: the `diff:` block and Ship handoff now follow the session's commits, read from the `[<branch> <sha>]` line of
+  `git commit`. A branch created and pushed from a separate worktree is reported as unintegrated work instead of a false
+  `develop [NESSUNA MODIFICA]`, and a session commit git does not know gives `NON RICAVABILE`. (#128)
 - `retro`: a "not found" error whose name is no token of the command the agent ran (PowerShell `& $c[0] …` with `$c` a
   string looks up `C`) is the agent's syntax slip, not a missing binary: it no longer lights
   `information access [bloccante]` nor counts in `attribuiti ad ambiente`. (#126)
