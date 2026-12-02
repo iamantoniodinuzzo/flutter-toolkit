@@ -23,7 +23,7 @@
 //                                     (default 6) the output carries a WARNING plus a candidate
 //                                     list (cwd-slug dir and `<slug>-*` siblings, e.g. monorepo
 //                                     apps). If exactly one candidate is fresh it is selected.
-//                                     --list prints the candidate list unconditionally.
+//                                     --list prints only the header and the candidate list, never the evidence (#130).
 // A WARNING means the evidence is UNVERIFIED — same as "no transcript found", never a clean
 // session.
 //
@@ -36,12 +36,19 @@
 //   ambiente:  five environment signals derived from the transcript only (retro-lens.js, cap
 //              AMBIENTE_LINE_CAP, thresholds are named constants there). Each tool call is counted
 //              once by tool_use id; a failed call claimed by a lit signal leaves `tool errors:` and
-//              `repeated shell commands:` (reported as `attribuiti ad ambiente: N`).
+//              `repeated shell commands:` (reported as `attribuiti ad ambiente: N`). The remaining
+//              `tool errors:` carry a class (retro-lens.js ERROR_CLASSES: agente / ambiente /
+//              transitorio, default agente); Q5 owns only `agente` (#127).
 // Retro v3.1 (ADR 0012) adds a third default-mode block, outside OUTPUT_LINE_CAP and under its own
 // cap (standardize-lens.js, STANDARDIZE_LINE_CAP), also absent under --config-audit:
 //   standardizzazione:  model-issued Skill calls of this session (outcome, identical args) and user
 //                       instructions repeated across >= 2 distinct sessions of the same project dir
 //                       (proof for a slash-command proposal; a repeat inside one session is friction).
+//   azioni esterne:  irreversible actions outside the repo (deploy, workflow dispatch, push of tags or
+//                    of an integration branch, IAM, writing curl, release, publish) and the later
+//                    read-only probe that verified each one (external-actions.js, #129; transcript only).
+//   ambiente also carries ci-triggers.js (#131, ADR 0016): after a direct merge with no PR, the `on:`
+//   triggers of .github/workflows in the session cwd, the only file read retro admits.
 // Codex is best-effort: the diff anchors on session_meta.git.commit_hash, ambiente and
 // standardizzazione are declared not evaluated, and a cli_version outside the observed range
 // carries a WARNING.
@@ -88,6 +95,8 @@ const os = require('os');
 const lens = require('./retro-lens.js');
 const sessionDiff = require('./session-diff.js');
 const standardize = require('./standardize-lens.js');
+const external = require('./external-actions.js');
+const ciTriggers = require('./ci-triggers.js');
 
 const OUTPUT_LINE_CAP = 40;
 // CONFIG_AUDIT_LINE_CAP (ADR 0008 decision 2) is deliberately a SEPARATE constant from
@@ -674,7 +683,7 @@ function main() {
   let claimedFailed = new Set();
   let claimedChecks = new Set();
   let claimedBy = new Map();
-  if (!configAudit) {
+  if (!configAudit && !list) {
     const sub = codex ? { st: lens.newState(), branches: [], roots: [] } : scanSubagents(transcriptPath);
     const subDenials = [...sub.st.denials].map((d) => {
       const u = d.id && sub.st.uses.get(d.id);
@@ -684,7 +693,8 @@ function main() {
     if (codex) {
       ambiente = { block: ['ambiente: non valutato su Codex (best-effort: nessun segnale ambiente, non è una sessione pulita)'] };
     } else {
-      ambiente = lens.evaluate(st, { excerpt: inputExcerpt, roots }, subDenials);
+      const ciLine = ciTriggers.unwiredLine(st.cwd, ciTriggers.directMerge(st));
+      ambiente = lens.evaluate(st, { excerpt: inputExcerpt, roots, ciLine }, subDenials);
       claimedFailed = ambiente.claimedFailed;
       claimedChecks = ambiente.claimedChecks;
       claimedBy = ambiente.claimedBy;
@@ -702,6 +712,7 @@ function main() {
       worktreeRoots: sub.roots,
       anchorCommit: codexMeta && codexMeta.commit ? codexMeta.commit : null,
       editPaths,
+      commits: lens.sessionCommits(st).concat(lens.sessionCommits(sub.st)),
       deniedLine: lens.denialPairs(st.denials.concat(sub.st.denials)) + ' (transcript principale + subagent)',
     });
   }
@@ -722,9 +733,11 @@ function main() {
     const u = st.uses.get(id);
     const name = u ? u.name : 'unknown';
     const excerpt = u ? inputExcerpt(u.input) : '';
-    const rec = bump(errorsByTool, `${name}\u0001${excerpt}`, !!(u && u.sidechain));
+    const cls = lens.classifyError(u, r.text);
+    const rec = bump(errorsByTool, `${cls}\u0001${name}\u0001${excerpt}`, !!(u && u.sidechain));
     rec.name = name;
     rec.excerpt = excerpt;
+    rec.cls = cls;
     if (!rec.sample) rec.sample = errorLine(r.text);
   }
   const bashCommandCounts = new Map();
@@ -776,17 +789,28 @@ function main() {
     if (!candidates.length) header.push('  (none found for this cwd slug)');
   }
   header.push('');
+  // --list is for choosing a session: candidates and `selected by` only, no evidence (#130).
+  if (list) {
+    console.log(header.join('\n'));
+    return;
+  }
 
   const out = [];
   const totalErrors = [...errorsByTool.values()].reduce((s, r) => s + r.count, 0);
-  out.push(`tool errors: ${totalErrors}`);
+  const byClass = (c) => [...errorsByTool.values()].filter((r) => r.cls === c).reduce((s, r) => s + r.count, 0);
+  out.push(
+    totalErrors
+      ? `tool errors: ${totalErrors} (${lens.ERROR_CLASSES.map((c) => `${c} ${byClass(c)}`).join(', ')})`
+      : 'tool errors: 0'
+  );
+  const classRank = (c) => lens.ERROR_CLASSES.indexOf(c);
   [...errorsByTool.values()]
-    .sort((a, b) => b.count - a.count)
+    .sort((a, b) => classRank(a.cls) - classRank(b.cls) || b.count - a.count)
     .slice(0, TOP_N)
     .forEach((rec) => {
       const ran = rec.excerpt ? ` \`${rec.excerpt}\`` : '';
       out.push(
-        `  ${rec.name} x${rec.count}${rec.sidechain ? ' [subagent]' : ''}${ran} → ${rec.sample}`
+        `  [${rec.cls}] ${rec.name} x${rec.count}${rec.sidechain ? ' [subagent]' : ''}${ran} → ${rec.sample}`
       );
     });
   if (attributed) {
@@ -817,7 +841,7 @@ function main() {
   if (!configAudit) {
     const body = out.slice(0, OUTPUT_LINE_CAP);
     const standardizeBlock = standardize.evaluate({ st, userMsgs, transcriptPath, codex: !!codex });
-    console.log(header.concat(diffLines, '', body, '', ambiente.block, '', standardizeBlock).join('\n'));
+    console.log(header.concat(diffLines, '', external.evaluate(st), '', body, '', ambiente.block, '', standardizeBlock).join('\n'));
     return;
   }
 

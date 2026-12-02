@@ -275,8 +275,59 @@ function shellCommand(use) {
     : null;
 }
 
+const NOT_FOUND_NAME_RES = [/term '([^']+)' is not recognized/i, /(\S+): command not found/i];
+const cmdToken = (t) => baseName(t).toLowerCase().replace(/\.exe$/, '');
+
+// A "not found" whose name is no token of the command the agent ran is the agent's own slip,
+// not a missing binary: PowerShell's `& $c[0] x` with $c a string runs the command named by
+// its first character, `C` (#126). Exit 127 with no name in the text is never a slip.
+function isSyntaxSlip(use, text) {
+  const cmd = shellCommand(use);
+  if (!cmd || !NOT_FOUND_RE.test(text)) return false;
+  const m = NOT_FOUND_NAME_RES.map((re) => re.exec(text)).find(Boolean);
+  if (!m) return false;
+  const tokens = new Set(cmd.split(/[\s'"`;|&()]+/).filter(Boolean).map(cmdToken));
+  return !tokens.has(cmdToken(m[1]));
+}
+
+// Whose fault a failed call is (#127). Q5 owns `agente`; `ambiente` and `transitorio` are counted, never
+// a Q5 item. Checked in this order; an error no rule recognizes is the declared default, `agente`,
+// so an unknown failure stays in front of Q5 instead of dropping out of every section.
+const ERROR_CLASSES = ['agente', 'ambiente', 'transitorio'];
+const TRANSIENT_ERR_RE = /no verdict|changed this call'?s input|moved to the background|did not complete within/i;
+const AGENT_ERR_RE =
+  /InputValidationError|parameter\b.*\b(?:is )?(?:missing|invalid)|syntax error|ParserError|no (?:such )?tab\b|tab\b.*(?:not found|no longer)/i;
+const ENV_ERR_RE =
+  /^\s*Blocked:|permission denied|denied by|EACCES|ECONNREFUSED|ENOTFOUND|Could not resolve host|unauthori[sz]ed|authentication/i;
+
+// Commits the session created, read from the `[<branch> <sha>] <message>` line that git commit,
+// cherry-pick and revert print (#128). The branch comes from the commit itself, so a branch
+// created in a separate worktree is found even though it never appears in `gitBranch`.
+// `[detached HEAD <sha>]` gives branch null.
+const COMMIT_LINE_RE = /^\[([^\]\n]+?) (?:\(root-commit\) )?([0-9a-f]{7,40})\]/gm;
+function sessionCommits(st) {
+  const out = [];
+  for (const u of st.uses.values()) {
+    const cmd = shellCommand(u);
+    const r = st.results.get(u.id);
+    if (!cmd || !/\bgit\b/.test(cmd) || !r || r.isError) continue;
+    for (const m of r.text.matchAll(COMMIT_LINE_RE)) {
+      out.push({ branch: m[1] === 'detached HEAD' ? null : m[1], sha: m[2] });
+    }
+  }
+  return out;
+}
+
+function classifyError(use, text) {
+  const t = text || '';
+  if (TRANSIENT_ERR_RE.test(t)) return 'transitorio';
+  if ((use && isSyntaxSlip(use, t)) || AGENT_ERR_RE.test(t)) return 'agente';
+  if (NOT_FOUND_RE.test(t) || ENV_ERR_RE.test(t)) return 'ambiente';
+  return 'agente';
+}
+
 function notFoundName(use, text) {
-  const m = /term '([^']+)' is not recognized/i.exec(text) || /(\S+): command not found/i.exec(text);
+  const m = NOT_FOUND_NAME_RES.map((re) => re.exec(text)).find(Boolean);
   if (m) return m[1];
   const cmd = shellCommand(use) || '';
   return (normSegment(commandSegments(cmd)[0] || '').split(/\s+/)[0] || 'comando').slice(0, 40);
@@ -320,7 +371,7 @@ function denialPairs(denials) {
 // "Dedup tra blocco Ambiente e Q1/Q5"). A call is claimed only if its category is lit, so a
 // fact never vanishes from the report.
 function evaluate(st, ctx, extraDenials) {
-  const { excerpt, roots } = ctx;
+  const { excerpt, roots, ciLine } = ctx;
   const denials = st.denials.concat(extraDenials || []);
   const claimedFailed = new Set();
   const claimedBy = new Map(); // tool_use id -> section that claimed it (#100)
@@ -337,7 +388,7 @@ function evaluate(st, ctx, extraDenials) {
   const notFound = new Map();
   for (const u of main) {
     const r = st.results.get(u.id);
-    if (!r || !r.isError || !shellCommand(u) || !NOT_FOUND_RE.test(r.text)) continue;
+    if (!r || !r.isError || !shellCommand(u) || !NOT_FOUND_RE.test(r.text) || isSyntaxSlip(u, r.text)) continue;
     claim(u.id, CLAIM_SECTIONS[0]);
     const n = notFoundName(u, r.text);
     notFound.set(n, (notFound.get(n) || 0) + 1);
@@ -364,6 +415,9 @@ function evaluate(st, ctx, extraDenials) {
   const checksLit =
     srcEdits.length > 0 &&
     (checkUses.length === 0 || editsAfter.length > 0 || failedChecks.length >= CHECK_FAILED_MIN);
+  // Direct merge with no CI on that push (#131, ADR 0016): computed by ci-triggers.js from the
+  // session cwd, passed in so this module still reads no file. Same signal, one proposal.
+  const ciLit = !!ciLine;
   if (checksLit) {
     failedChecks.forEach((u) => claim(u.id, CLAIM_SECTIONS[1]));
     checkUses.forEach((u) => claimedChecks.add(u.id));
@@ -478,6 +532,7 @@ function evaluate(st, ctx, extraDenials) {
           `${editsAfter.length} edit di sorgenti dopo l'ultimo check (${new Set(editsAfter.map((e) => norm(e.file))).size} file)`;
     lines.push(`  automated checks [attrito]: ${desc}`);
   }
+  if (ciLit) lines.push(checksLit ? `    ${ciLine}` : `  automated checks [attrito]: ${ciLine}`);
   if (navLit) {
     lines.push(
       `  navigation [attrito]: ${emptySearches} ricerche a vuoto, ${readMisses} Read su path inesistente` +
@@ -508,7 +563,7 @@ function evaluate(st, ctx, extraDenials) {
     }
     if (bySize.length > AGENTS_MD_LIST_MAX) lines.push(`    ... +${bySize.length - AGENTS_MD_LIST_MAX} file`);
   }
-  const litCount = [infoLit, checksLit, navLit, econLit, agentsLit].filter(Boolean).length;
+  const litCount = [infoLit, checksLit || ciLit, navLit, econLit, agentsLit].filter(Boolean).length;
 
   let block;
   if (!litCount) block = ['ambiente: nessun segnale'];
@@ -529,8 +584,13 @@ module.exports = {
   denialCounts,
   denialPairs,
   successfulEdits,
+  sessionCommits,
   isCheckCommand,
+  isSyntaxSlip,
+  classifyError,
+  ERROR_CLASSES,
   commandSegments,
+  normSegment,
   textOf,
   SHELL_TOOLS,
   DENIAL_KINDS,

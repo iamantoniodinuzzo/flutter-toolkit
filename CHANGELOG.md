@@ -5,6 +5,69 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.1] - 2026-12-02
+
+### Added
+
+- `retro`: `automated checks` also fires when the session merged straight into the integration branch (`git push` to
+  `main`/`master`/`develop` or `git finish`, no PR) and no GitHub Actions workflow runs on that push. The script reads
+  only the workflows' `on:` triggers, and only after that merge; with no workflow the line is silent. Keyword dedup and
+  a proposal ledger were rejected (ADR 0016). (#131)
+
+- `retro`: Passo 0 block `azioni esterne: N (verificate M)`, listing irreversible actions outside the repo (deploy,
+  workflow dispatch, push of tags or to `main`/`master`/`develop`, IAM, writing `curl`, release, publish,
+  `kubectl`/`terraform apply`) with their result and the later read-only probe that verified each one. It reads only the
+  transcript. An unverified action is the first Q1 candidate; a failed and relaunched one goes to Q3. (#129)
+
+- `retro`: `tool errors: N (agente a, ambiente e, transitorio t)`, with each detail line tagged by class (unrecognized
+  errors default to `agente`). Q5 now anchors to the `agente` errors; `ambiente` and `transitorio` are one count line,
+  and `attribuiti ad ambiente` stays under `Ambiente`. (#127)
+
+- `retro`: `tests/retro/release-session-gaps.test.js`, a harness with one test per gap found by a retro on a release
+  session (#126–#130). Each test is marked `todo` with its issue number until that issue lands. (#125)
+
+### Changed
+
+- `retro`: `SKILL.md` is a 12 KB core (Passo 0, the six questions, Ambiente, Ship handoff, report, anti-patterns), down
+  from ~26 KB. Rare session cases (compacted or non-current transcript, Codex, transcript selection) moved to
+  `references/session-scope.md`, and the persistence detail (destinations, proposal shape, memory steps, severity
+  table, categories, caps) to `references/persistence.md`, both read on demand. The closing question is now part of
+  Q2, and the report has an output budget (≲ 900 words). `--list` prints only the candidates and `selected by`, not
+  the evidence. No content rule changed. (#130)
+
+- `scaffold-feature`, `audit-domain-layer`, `audit-data-layer`, `audit-application-layer`: one set of conventions across the
+  scaffold and the audit rules. Entities have no serialization (`fromMap`/`toMap`/`toEntity()` live in `data/models`), plural
+  folders `domain/{entities,repositories,exceptions}`, `data/{models,repositories}`, `application/`,
+  `presentation/{screens,widgets}`, the repository interface is always created and its provider returns it, feature
+  exceptions are a `sealed` hierarchy under the abstract `AppException`, and a service only exists when logic spans
+  repositories. Riverpod v3 `Ref ref` everywhere, no `Either` example. (#111)
+- `scaffold-feature`, `sentry-init`, `audit-application-layer`, `unit-test`: `LoggerService` is
+  `(String message, [Object? error, StackTrace? stackTrace])`, injected through `loggerServiceProvider`. The new
+  `error-logging-contract.md` defines it once, together with `AsyncErrorLogger` and the swallow-vs-propagate rule, as a
+  byte-identical copy in each skill that needs it. APP-NOTIF-02 now reports a project-level finding when no
+  `ProviderObserver` is registered. (#111, #56)
+- `scaffold-feature`, `sentry-init`: the one build command lives in `references/codegen.md` (full build, `--build-filter` optional and
+  never with `--delete-conflicting-outputs`). (#111)
+- `unit-test`, `generate-widget-tests`, `audit-presentation-layer`, `maestro-screenshot-flow`, `asset-preload-init`,
+  `sentry-init`: no skill names a specific app; paths resolve from the target project. (#111)
+- `riverpod-reviewer`: new rule 8 (error capture: double reports, swallowed errors, unguarded observer). (#56)
+- `scripts/validate-skills.js`: fails on project-specific names, on v2 `<Name>Ref ref` parameters and when a shared copy
+  drifts from its canonical file. `skills.sh.json` lists all 22 active skills. (#111)
+
+### Removed
+
+- `GEMINI.md`, `.gemini/` and `.cursor/rules/`: leftovers of Gemini and Cursor support removed earlier. (#111)
+
+### Fixed
+
+- `retro`: the `diff:` block and Ship handoff now follow the session's commits, read from the `[<branch> <sha>]` line of
+  `git commit`. A branch created and pushed from a separate worktree is reported as unintegrated work instead of a false
+  `develop [NESSUNA MODIFICA]`, and a session commit git does not know gives `NON RICAVABILE`. (#128)
+- `retro`: a "not found" error whose name is no token of the command the agent ran (PowerShell `& $c[0] …` with `$c` a
+  string looks up `C`) is the agent's syntax slip, not a missing binary: it no longer lights
+  `information access [bloccante]` nor counts in `attribuiti ad ambiente`. (#126)
+- ADR 0001 cites the flavors boundary note at `flutter-flavors/SKILL.md:381-383`; README no longer pins `--ref v3.11.0`. (#56, #111)
+
 ## [4.2.0] - 2026-11-19
 
 ### Added

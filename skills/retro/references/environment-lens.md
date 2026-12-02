@@ -1,6 +1,6 @@
 # Lente ambiente — segnali, esempi Flutter-aware, repo di atterraggio
 
-Ogni proposta parte da una riga di quel blocco (strumento ed estratto compresi) e da nessun'altra fonte: **nessuna lettura di file di configurazione** (ADR 0011).
+Ogni proposta parte da una riga di quel blocco (strumento ed estratto compresi) e da nessun'altra fonte: **nessuna lettura di file di configurazione dell'agente** (ADR 0011). L'unica lettura ammessa la fa lo script: i trigger `on:` di `.github/workflows` dopo un merge diretto (ADR 0016).
 
 Le soglie sono costanti in `scripts/retro-lens.js`; qui compaiono per nome, mai per valore.
 
@@ -10,7 +10,7 @@ Le soglie sono costanti in `scripts/retro-lens.js`; qui compaiono per nome, mai 
 |---|---|---|---|
 | information access | `__authenticate`, comando non trovato, o un rifiuto `permission-rule` / `automode-blocked` (subagent inclusi) | bloccante | configurare l'accesso, il PATH o il permesso che ha fermato l'agente |
 | tool economy | un `tool_result` sopra `TOOL_RESULT_CHARS`, una troncatura del runtime, una rilettura senza Edit riuscito in mezzo, o un comando shell in foreground andato in timeout (frase dell'harness, oppure `TaskStop` sul task in cui è stato spostato; un `run_in_background` deliberato non conta) | costoso | ridurre ciò che entra nel contesto: lettura con `offset`/`limit`, comando con output ristretto |
-| automated checks | sorgenti modificati e (nessun check, o file toccati dopo l'ultimo check, o almeno `CHECK_FAILED_MIN` check falliti) | attrito | far girare il check dopo l'edit, non a fine sessione |
+| automated checks | sorgenti modificati e (nessun check, o file toccati dopo l'ultimo check, o almeno `CHECK_FAILED_MIN` check falliti); oppure merge diretto sul ramo di integrazione (`git push` su main/master/develop o `git finish`, nessun `gh pr`) e nessun workflow di `.github/workflows` che giri a quel push (elenca al massimo `CI_WORKFLOW_LIST_MAX` workflow; senza workflow tace) | attrito | far girare il check dopo l'edit, non a fine sessione; per il merge diretto: collegare il workflow a `push` sul ramo, o un gate locale prima del merge (`· guard`) |
 | navigation | almeno `NAV_EMPTY_SEARCHES` ricerche a vuoto, oppure almeno `NAV_READ_MISSES` Read su path inesistente | attrito | un puntatore di contesto che dica dove vive ciò che l'agente ha cercato a vuoto |
 | global agents.md | totale delle istruzioni caricate ≥ `AGENTS_MD_TOTAL_CHARS` | strutturale | handoff a `tune-setup` con il comando stampato nella riga (`--surface memory-index` se il file più grande è la memoria nativa, altrimenti `--surface istruzioni`) e l'elenco file/dimensioni (`AGENTS_MD_LIST_MAX` file al massimo); `retro` non legge i file e non giudica il contenuto |
 
@@ -31,7 +31,7 @@ Il tipo va nel tag: `[environment: <segnale> · guard]` o `· pointer`. Un guard
 
 ## Falsi positivi già filtrati dallo script
 
-Non riaprirli a mano: un comando conta come check solo in posizione di comando (mai dentro un `--body` o un argomento), un edit è «di sorgente» solo sotto il cwd della sessione, una rilettura dopo un Edit riuscito non conta. Uno script del progetto (lanciato direttamente o via `pwsh`/`bash`/`node`/…) conta come check se il nome del file contiene la parola intera `test`, `analyze`, `format`, `lint` o `check`: «nessun check eseguito» non vale per i wrapper. Se una riga ti sembra comunque sbagliata, citala come dubbia invece di proporre.
+Non riaprirli a mano: un «comando non trovato» il cui nome non è un token del comando eseguito (`& $c[0] …` con `$c` stringa fa cercare `C`) è uno slip dell'agente, non un binario assente, e non accende information access; un comando conta come check solo in posizione di comando (mai dentro un `--body` o un argomento), un edit è «di sorgente» solo sotto il cwd della sessione, una rilettura dopo un Edit riuscito non conta. Uno script del progetto (lanciato direttamente o via `pwsh`/`bash`/`node`/…) conta come check se il nome del file contiene la parola intera `test`, `analyze`, `format`, `lint` o `check`: «nessun check eseguito» non vale per i wrapper. Se una riga ti sembra comunque sbagliata, citala come dubbia invece di proporre.
 
 ## Flutter-aware, con fallback generico
 

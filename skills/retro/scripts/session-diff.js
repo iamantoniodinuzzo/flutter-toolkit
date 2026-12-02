@@ -117,7 +117,7 @@ function analyzeBranch(top, branch, o) {
 }
 
 // o: { cwd, firstTs, lastTs, live, branches, current?, anchorCommit?, editPaths (abs),
-//      deniedLine, otherHead? }
+//      deniedLine, otherHead?, commits?: [{branch|null, sha}] }
 function buildDiff(o) {
   const deniedLine = `  rifiuti: ${o.deniedLine}`;
   const done = (lines) => {
@@ -136,8 +136,28 @@ function buildDiff(o) {
   const top = topOut.trim();
 
   const current = (git(top, ['branch', '--show-current']) || '').trim() || null;
-  const candidates = [...new Set(o.branches)];
+  const candidates = [...o.branches];
+  // Commits the session created (#128): their branch is session work even when it never shows up
+  // in `gitBranch` (a worktree driven with `git -C`). A sha git does not know makes the diff
+  // unanswerable, unless another session sha of the same branch exists (amend, rebase).
+  const knownOn = new Set();
+  const unknown = [];
+  for (const c of o.commits || []) {
+    if (git(top, ['rev-parse', '--verify', '--quiet', `${c.sha}^{commit}`]) === null) {
+      unknown.push(c);
+      continue;
+    }
+    knownOn.add(c.branch);
+    if (c.branch && git(top, ['rev-parse', '--verify', '--quiet', `refs/heads/${c.branch}`]) !== null) {
+      candidates.push(c.branch);
+    } else {
+      const holders = git(top, ['branch', '--format=%(refname:short)', '--contains', c.sha]) || '';
+      candidates.push(...holders.split('\n').map((s) => s.trim()).filter(Boolean));
+    }
+  }
+  const lost = [...new Set(unknown.filter((c) => !knownOn.has(c.branch)).map((c) => c.sha))];
   if (!candidates.length && current) candidates.push(current);
+  candidates.splice(0, candidates.length, ...new Set(candidates));
   if (!candidates.length) return done(unrecoverable('nessun branch noto per la sessione', partial));
 
   const editRel = new Set();
@@ -164,13 +184,20 @@ function buildDiff(o) {
     live: o.live, current, editRel, anchorCommit: o.anchorCommit || null,
   };
   const results = candidates.map((b) => analyzeBranch(top, b, base));
-  const usable = results.filter((r) => r.state !== 'NON RICAVABILE');
   // An empty diff is "no change" only when the session's edits landed on another branch
   // (or there were none); edits that appear in no branch's diff stay unattributed.
   const landed = results.some((r) => r.state === 'ATTRIBUITO' || r.state === 'PARZIALE');
   for (const r of results) {
     if (r.state === 'NON ATTRIBUIBILE' && r.total === 0 && !r.note && landed) r.state = 'NESSUNA MODIFICA';
   }
+  const lostNote = `commit della sessione sconosciuti a git: ${lost.map((s) => s.slice(0, 7)).join(', ')}`;
+  // The session committed somewhere git cannot see: "no change" would be false.
+  if (lost.length) {
+    for (const r of results) {
+      if (r.state === 'NESSUNA MODIFICA') Object.assign(r, { state: 'NON RICAVABILE', note: lostNote });
+    }
+  }
+  const usable = results.filter((r) => r.state !== 'NON RICAVABILE');
   if (!usable.length) return done(unrecoverable(results.map((r) => `${r.branch}: ${r.note}`).join('; '), partial));
 
   const order = { ATTRIBUITO: 0, PARZIALE: 1, 'NON ATTRIBUIBILE': 2, 'NESSUNA MODIFICA': 3 };
@@ -194,6 +221,7 @@ function buildDiff(o) {
   if (o.live && current && !candidates.includes(current)) {
     lines.push(`  HEAD attuale: ${current}, non un branch di questa sessione`);
   }
+  if (lost.length) lines.push(`  ${lostNote} (NON RICAVABILE)`);
   if (outside) lines.push(`  ${outside} edit fuori dal repo (non nel diff)`);
   const best = usable.find((r) => r.top && r.top.length);
   if (best) for (const f of best.top) lines.push(`    ${f.file} +${f.add} -${f.del}`);

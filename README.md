@@ -1,6 +1,6 @@
 # flutter-toolkit
 
-[![Version](https://img.shields.io/badge/version-4.2.0-blue)](package.json)
+[![Version](https://img.shields.io/badge/version-4.2.1-blue)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude%20Code-compatible-blueviolet)](https://claude.ai/code)
 [![Codex](https://img.shields.io/badge/Codex-compatible-blue)](https://developers.openai.com/codex/skills)
@@ -68,7 +68,7 @@ codex plugin add flutter-toolkit@flutter-toolkit
 To install the published release reproducibly, use this alternative:
 
 ```bash
-codex plugin marketplace add iamantoniodinuzzo/flutter-toolkit --ref v3.11.0
+codex plugin marketplace add iamantoniodinuzzo/flutter-toolkit --ref v<version>
 codex plugin add flutter-toolkit@flutter-toolkit
 ```
 
