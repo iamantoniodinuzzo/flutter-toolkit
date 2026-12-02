@@ -300,6 +300,24 @@ const AGENT_ERR_RE =
 const ENV_ERR_RE =
   /^\s*Blocked:|permission denied|denied by|EACCES|ECONNREFUSED|ENOTFOUND|Could not resolve host|unauthori[sz]ed|authentication/i;
 
+// Commits the session created, read from the `[<branch> <sha>] <message>` line that git commit,
+// cherry-pick and revert print (#128). The branch comes from the commit itself, so a branch
+// created in a separate worktree is found even though it never appears in `gitBranch`.
+// `[detached HEAD <sha>]` gives branch null.
+const COMMIT_LINE_RE = /^\[([^\]\n]+?) (?:\(root-commit\) )?([0-9a-f]{7,40})\]/gm;
+function sessionCommits(st) {
+  const out = [];
+  for (const u of st.uses.values()) {
+    const cmd = shellCommand(u);
+    const r = st.results.get(u.id);
+    if (!cmd || !/\bgit\b/.test(cmd) || !r || r.isError) continue;
+    for (const m of r.text.matchAll(COMMIT_LINE_RE)) {
+      out.push({ branch: m[1] === 'detached HEAD' ? null : m[1], sha: m[2] });
+    }
+  }
+  return out;
+}
+
 function classifyError(use, text) {
   const t = text || '';
   if (TRANSIENT_ERR_RE.test(t)) return 'transitorio';
@@ -562,6 +580,7 @@ module.exports = {
   denialCounts,
   denialPairs,
   successfulEdits,
+  sessionCommits,
   isCheckCommand,
   isSyntaxSlip,
   classifyError,

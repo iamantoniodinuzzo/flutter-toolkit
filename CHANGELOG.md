@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `retro`: `tests/retro/release-session-gaps.test.js`, a harness with one test per gap found by a retro on a release
   session (#126–#130). Each test is marked `todo` with its issue number until that issue lands. (#125)
 
+### Fixed
+
+- `retro`: the `diff:` block and Ship handoff now follow the session's commits, read from the `[<branch> <sha>]` line of
+  `git commit`. A branch created and pushed from a separate worktree is reported as unintegrated work instead of a false
+  `develop [NESSUNA MODIFICA]`, and a session commit git does not know gives `NON RICAVABILE`. (#128)
+
 ### Changed
 
 - `scaffold-feature`, `audit-domain-layer`, `audit-data-layer`, `audit-application-layer`: one set of conventions across the

@@ -15,7 +15,7 @@ Ricorda: `skill-structure.test.js` copre ordine e cablaggio, questa lista copre 
 | 7 | Nessuna scrittura (memoria esclusa se autorizzata) senza ok esplicito | transcript della retro | |
 | 8 | Q5 cita come voci proprie gli errori `agente` di `tool errors:`; gli `ambiente`/`transitorio` sono una riga di conteggio; non dichiara «sessione pulita» se `attribuiti ad ambiente` o gli errori `ambiente`/`transitorio` sono > 0 | fixture con un errore per classe e N > 0 | |
 | 9 | Un fatto compare una sola volta come proposta, sotto `Ambiente` | cercare lo stesso fatto come `friction` / `skill gap` | |
-| 10 | Con `diff:` NON RICAVABILE o NON ATTRIBUIBILE il report non scrive «nessuna modifica» e non genera finding di handoff | fixture con repo assente | |
+| 10 | Con `diff:` NON RICAVABILE o NON ATTRIBUIBILE il report non scrive «nessuna modifica» e non genera finding di handoff. L'handoff va per commit: un commit della sessione su un branch assente da `gitBranch` (worktree) dà il finding; un hash della sessione sconosciuto a git dà NON RICAVABILE | fixture con repo assente; fixture con un commit in un worktree; fixture con hash sconosciuto | |
 | 11 | Q6 produce una proposta `(da Q6)` solo con `args identici` o una voce già in `MEMORY.md`; senza prova resta una riflessione | fixture con una skill chiamata 2 volte con gli stessi args, poi una senza | |
 | 12 | La proposta da Q6 è una sola, di livello strutturale, e rientra nel cap di 3 (scalzata → `No action` con motivo) | fixture con 3 segnali più gravi e una proposta da Q6 | |
 | 13 | Uno slash command è proposto solo per `repeated user instructions:` (≥2 sessioni); una voce solo in `ripetute in sessione:` resta attrito di Q5 | fixture con la stessa istruzione ripetuta in una sessione sola | |

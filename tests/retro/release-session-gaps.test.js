@@ -99,16 +99,14 @@ test('#2 tool errors are split by class: agent / environment / transient', () =>
 });
 
 // ---------------------------------------------------------------- issue 3: handoff by commit, not by branch
-test('#3 a branch created in a separate worktree and pushed shows up as unintegrated session work', { todo: 'issue #128' }, () => {
+// A repo with a bare origin and a base commit that predates the session (the script needs a
+// "before the session" anchor). `at(ms)` sets the date of the next commits.
+function makeRepo(t0) {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'retro-wt-')));
   const origin = path.join(root, 'origin.git');
   const repo = path.join(root, 'repo');
   const wt = path.join(root, 'wt');
-  // The session starts at t0. The base commit predates it (the script needs a "before the session"
-  // anchor); the worktree commit falls inside the session window, as it would in a real run.
-  const t0 = Date.now() - 600000;
-  const iso = (ms) => new Date(ms).toISOString();
-  let commitAt = iso(t0 - 3600000);
+  let commitAt = new Date(t0 - 3600000).toISOString();
   const git = (cwd, ...a) =>
     execFileSync('git', a, {
       cwd,
@@ -127,8 +125,16 @@ test('#3 a branch created in a separate worktree and pushed shows up as unintegr
   git(repo, 'commit', '-m', 'base');
   git(repo, 'remote', 'add', 'origin', origin);
   git(repo, 'push', '-u', 'origin', 'develop');
+  const at = (ms) => { commitAt = new Date(ms).toISOString(); };
+  return { repo, wt, git, at };
+}
+
+test('#3 a branch created in a separate worktree and pushed shows up as unintegrated session work', () => {
+  // The worktree commit falls inside the session window, as it would in a real run.
+  const t0 = Date.now() - 600000;
+  const { repo, wt, git, at } = makeRepo(t0);
   // the session's work, done in a worktree on its own branch and pushed; develop never moves
-  commitAt = iso(t0 + 2500);
+  at(t0 + 2500);
   git(repo, 'worktree', 'add', '-b', 'feature/x', wt, 'develop');
   fs.writeFileSync(path.join(wt, 'doc.md'), 'runbook');
   git(wt, 'add', '.');
@@ -146,6 +152,28 @@ test('#3 a branch created in a separate worktree and pushed shows up as unintegr
   );
   const out = evidence(file);
   assert.match(out, /feature\/x/, 'the pushed worktree branch must be reported (hash from the commit output, contained in no develop)');
+  assert.match(out, /feature\/x \[PARZIALE\][^\n]*1 commit della sessione/);
+});
+
+test('#3 control: a session with no commits of its own still reports develop as NESSUNA MODIFICA', () => {
+  const t0 = Date.now() - 600000;
+  const { repo } = makeRepo(t0);
+  const file = build([sh('git status', 'nothing to commit, working tree clean')], { cwd: repo, gitBranch: 'develop', t0 });
+  const out = evidence(file);
+  assert.match(out, /develop \[NESSUNA MODIFICA\]/);
+  assert.doesNotMatch(out, /sconosciuti a git/);
+});
+
+test('#3 a session commit git does not know makes the diff NON RICAVABILE, never NESSUNA MODIFICA', () => {
+  const t0 = Date.now() - 600000;
+  const { repo } = makeRepo(t0);
+  const file = build(
+    [sh('git -C ../other commit -m "wip"', '[feature/y deadbee] wip\n 1 file changed')],
+    { cwd: repo, gitBranch: 'develop', t0 }
+  );
+  const out = evidence(file);
+  assert.match(out, /NON RICAVABILE[^\n]*commit della sessione sconosciuti a git: deadbee/);
+  assert.doesNotMatch(out, /NESSUNA MODIFICA/);
 });
 
 // ---------------------------------------------------------------- issue 4: external actions lens
