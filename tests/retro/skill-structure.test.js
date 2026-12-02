@@ -89,6 +89,13 @@ test('labels and states cited in SKILL.md are emitted by the scripts', () => {
   for (const label of ['attribuiti ad ambiente', 'ambiente: nessun segnale', 'non valutato su Codex', 'rifiuti:']) {
     assert(scriptsSrc.includes(label), `scripts do not emit "${label}"`);
   }
+  // tool error classes (#127): the script's ERROR_CLASSES are the ones Passo 0 and Q5 name.
+  const { ERROR_CLASSES } = require(path.join(SKILL_DIR, 'scripts', 'retro-lens.js'));
+  assert.deepStrictEqual(ERROR_CLASSES, ['agente', 'ambiente', 'transitorio']);
+  const passo0 = skill.slice(idx(skill, '## Passo 0'), idx(skill, '## Le sei domande'));
+  assert(passo0.includes('tool errors: N (agente a, ambiente e, transitorio t)'), 'Passo 0 does not show the classed tool errors line');
+  const questions = skill.slice(idx(skill, '## Le sei domande'), idx(skill, '## Ambiente'));
+  assert(/Q5 si ancora agli errori `agente`/.test(questions), 'Q5 is not anchored to the agente class');
 });
 
 test('Q6-to-proposal rule and the automation routing map are wired to evidence the scripts emit (ADR 0012)', () => {

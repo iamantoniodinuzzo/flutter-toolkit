@@ -85,7 +85,7 @@ test('#1 a call-operator-on-a-variable syntax slip is not an "information access
 });
 
 // ---------------------------------------------------------------- issue 2: errors by class
-test('#2 tool errors are split by class: agent / environment / transient', { todo: 'issue #127' }, () => {
+test('#2 tool errors are split by class: agent / environment / transient', () => {
   const file = build([
     // agent: the call itself was malformed (schema / validation)
     { tool: 'Monitor', input: { query: 'select:Monitor' }, result: { text: 'InputValidationError: The required parameter `description` is missing', isError: true } },

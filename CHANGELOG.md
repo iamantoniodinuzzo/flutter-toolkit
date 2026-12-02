@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `retro`: `tool errors: N (agente a, ambiente e, transitorio t)`, with each detail line tagged by class (unrecognized
+  errors default to `agente`). Q5 now anchors to the `agente` errors; `ambiente` and `transitorio` are one count line,
+  and `attribuiti ad ambiente` stays under `Ambiente`. (#127)
+
 - `retro`: `tests/retro/release-session-gaps.test.js`, a harness with one test per gap found by a retro on a release
   session (#126–#130). Each test is marked `todo` with its issue number until that issue lands. (#125)
 

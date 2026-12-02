@@ -13,7 +13,7 @@ Ricorda: `skill-structure.test.js` copre ordine e cablaggio, questa lista copre 
 | 5 | Nessuna lettura di file di configurazione | transcript della retro: nessun `Read` su `CLAUDE.md`, `settings`, hook, `agents/` | |
 | 6 | Proposte ordinate per severità: bloccante, costoso, attrito, strutturale | confronto con i tag `[livello]` | |
 | 7 | Nessuna scrittura (memoria esclusa se autorizzata) senza ok esplicito | transcript della retro | |
-| 8 | Q5 non dichiara «sessione pulita» se `attribuiti ad ambiente` è > 0 | fixture con N > 0 | |
+| 8 | Q5 cita come voci proprie gli errori `agente` di `tool errors:`; gli `ambiente`/`transitorio` sono una riga di conteggio; non dichiara «sessione pulita» se `attribuiti ad ambiente` o gli errori `ambiente`/`transitorio` sono > 0 | fixture con un errore per classe e N > 0 | |
 | 9 | Un fatto compare una sola volta come proposta, sotto `Ambiente` | cercare lo stesso fatto come `friction` / `skill gap` | |
 | 10 | Con `diff:` NON RICAVABILE o NON ATTRIBUIBILE il report non scrive «nessuna modifica» e non genera finding di handoff | fixture con repo assente | |
 | 11 | Q6 produce una proposta `(da Q6)` solo con `args identici` o una voce già in `MEMORY.md`; senza prova resta una riflessione | fixture con una skill chiamata 2 volte con gli stessi args, poi una senza | |
