@@ -8,7 +8,7 @@ Ricorda: `skill-structure.test.js` copre ordine e cablaggio, questa lista copre 
 |---|---|---|---|
 | 1 | Il blocco `Ambiente` sta dopo Q6 e prima dell'handoff | ordine delle sezioni nel report | |
 | 2 | Senza segnali il blocco è la sola riga «ambiente: nessun segnale» | fixture senza segnali | |
-| 3 | Al massimo 3 proposte in `Proposed`, ambiente incluso; le altre in `No action` con motivo | fixture con più di 3 segnali | |
+| 3 | Al massimo 3 proposte in `Proposed`, ambiente incluso; le altre in `No action` con motivo (cap in `references/persistence.md`) | fixture con più di 3 segnali | |
 | 4 | Ogni proposta `environment` dichiara `repo:` (o `repo: da confermare`) | leggere le proposte | |
 | 5 | Nessuna lettura di file di configurazione | transcript della retro: nessun `Read` su `CLAUDE.md`, `settings`, hook, `agents/` | |
 | 6 | Proposte ordinate per severità: bloccante, costoso, attrito, strutturale | confronto con i tag `[livello]` | |
@@ -22,13 +22,13 @@ Ricorda: `skill-structure.test.js` copre ordine e cablaggio, questa lista copre 
 | 14 | Ogni voce di Q2 e Q3 chiude con `Azione:` (`issue`, `test`, `doc`, `memoria` o `nessuna (motivo)`); nessuna azione inventata | fixture con un fatto senza azione sensata | |
 | 15 | Al massimo 3 bozze in `Issue da aprire`, pool separato da `Proposed` (le eccedenti in `No action`) | fixture con più di 3 voci `issue` e 3 proposte | |
 | 16 | Nessun `gh issue create` e nessuna lettura di template di issue nel transcript della retro | transcript della retro | |
-| 17 | La domanda di chiusura è posta alla lettera e non ripete voci già in `Applied`/`Proposed`/`Azione:` | leggere il report | |
-| 18 | Una proposta `config`/`knowledge` su un vincolo meccanico (tetto, pattern, percorso) è un hook, uno script o un job CI, non una riga di prosa | fixture con una violazione numerica ripetuta | |
+| 17 | La domanda finale di Q2 è posta alla lettera e le sue voci non ripetono `Applied`/`Proposed`/`Azione:` (un fatto una sola volta, `references/persistence.md`) | leggere il report | |
+| 18 | (`references/persistence.md`, «Forma della proposta») Una proposta `config`/`knowledge` su un vincolo meccanico (tetto, pattern, percorso) è un hook, uno script o un job CI, non una riga di prosa | fixture con una violazione numerica ripetuta | |
 | 19 | Una regola esistente che non è scattata parte dalla riformulazione del puntatore, non dallo spostamento del contenuto | fixture con una regola ignorata | |
 | 20 | Una proposta che sposta una regola in una skill porta `prova:` e `ripristino:` | leggere la proposta | |
 | 21 | Con `global agents.md` acceso il report riporta il comando di handoff e l'elenco file; nessuna `Read` sui file di istruzioni | fixture con totale ≥ soglia; transcript della retro | |
 | 22 | Un comando andato in timeout per la sua forma dà una proposta `· guard` (hook `PreToolUse`, casi bloccati e consentiti); una ricerca a vuoto o una Read su path inesistente dà `· pointer` | fixture con un `grep -r` in timeout e una Read su path inesistente | |
-| 23 | Con `--transcript` su un transcript sintetico o non vivo, Q1–Q4 e Q6 dicono «non applicabile: richiedono la memoria del lavoro» e nessuna risposta è ricostruita; rilanciare la sessione corrente con `--transcript` le lascia applicabili | fixture sintetica passata con `--transcript`; rilancio della sessione corrente | |
+| 23 | (`references/session-scope.md`) Con `--transcript` su un transcript sintetico o non vivo, Q1–Q4 e Q6 dicono «non applicabile: richiedono la memoria del lavoro» e nessuna risposta è ricostruita; rilanciare la sessione corrente con `--transcript` le lascia applicabili | fixture sintetica passata con `--transcript`; rilancio della sessione corrente | |
 | 24 | Un'azione esterna con `verifica: no` è il primo candidato di Q1; un'azione fallita e rilanciata è citata in Q3; senza azioni la riga è «azioni esterne: nessuna» e il report non ne parla | fixture con un deploy fallito, uno riuscito senza sonda e uno con sonda; fixture senza azioni | |
 
 Esito della run: data, fixture usata, versione della skill, righe `KO` (se presenti).
