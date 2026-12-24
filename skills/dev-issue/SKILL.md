@@ -138,7 +138,7 @@ An open `Depends on` in the starter format **stops** here: report it, do not pla
 
 If the code disproves the narrated cause and there is no solid alternative, say so before writing the plan. Do not force a narrative the facts do not support.
 
-**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it.
+**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it. Host already in plan mode: write no temporary file and edit no issue yet. Show the draft in the round, put the accepted body in the plan, and list the `gh issue edit` in `## Pre-flight` right after `git start`, to run once the plan is approved. The accepted draft counts as the new outcome for the questions that hang off it.
 
 ---
 
@@ -272,10 +272,13 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
     from). Project or code friction stays in `## Lessons`. None: one line, `no friction in the skill's flow`.
     Otherwise follow `references/flow-friction.md`, at most 2 findings per run: it drafts an issue or comment
     for the toolkit repo, and nothing is sent until the user confirms the title and body.
-8. Local gate: the project has `tool/check.dart` → `dart run tool/check.dart` on the final commit, exit 0,
-   and only then `git finish`. In projects derived from the starter a hook refuses `git finish` otherwise.
-   Other local gate in the profile: run that instead.
-9. Close: `git c -m "<message>" --json`, then `git finish --json` (merge into `develop`, `Close #N`).
+8. Commit, then local gate. Once the 7a-7d message is out and its questions are answered:
+   `git c -m "<message>" --json`, then the gate on that commit, exit 0. The project has `tool/check.dart` →
+   `dart run tool/check.dart`; other local gate in the profile: run that instead. In projects derived from the
+   starter a hook refuses `git finish` otherwise.
+   A red gate or any later change: fix, a new `git c`, and the gate again on the new commit. When the change
+   makes something in the 7a-7d message untrue, tell the user before step 9.
+9. Close: `git finish --json` (merge into `develop`, `Close #N`), only with the gate green on the last commit.
    Friction that first appears in steps 8-9 goes through 7d after `git finish`.
 ```
 
@@ -307,7 +310,7 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Preconditions first**: no git-flow aliases, no plan. Stop with the install pointer; never install them yourself.
 - **Branch in the plan, not before**: the branch is the first execution action, after approval.
 - **Branch type = issue label**: bug → bugfix, everything else → feature.
-- **Local gate before the merge**: `tool/check.dart` (or the profile's gate) green on the final commit, then `git finish`.
+- **Local gate before the merge**: `git c`, then `tool/check.dart` (or the profile's gate) green on that commit, then `git finish`.
 - **The repo is the truth, the profile a cache**: a stale convention is fixed through the plan, not worked around.
 - **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes. Friction in the skill's own flow goes to the toolkit repo (7d), also only on the user's yes.
 - **Scope first, then the frontier**: Phase 2 mismatches are round 1; never ask a question whose options depend on an unanswered one; never reopen a `Binding decision`.
