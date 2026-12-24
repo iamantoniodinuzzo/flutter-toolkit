@@ -12,11 +12,31 @@ const read = f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\
 
 test('dev-issue 7d checks flow friction after the lessons step', () => {
   const skill = read('SKILL.md');
-  const step = skill.slice(skill.indexOf('\n7d. '), skill.indexOf('\n8. Local gate'));
+  const step = skill.slice(skill.indexOf('\n7d. '), skill.indexOf('\n8. Commit'));
   assert(skill.indexOf('\n7c. ') < skill.indexOf('\n7d. '));
   for (const text of ['references/flow-friction.md', 'at most 2 findings per run', 'until the user confirms',
     'no friction', '## Lessons']) assert(step.includes(text), text);
   assert.match(skill.slice(skill.indexOf('\n9. Close')), /steps 8-9[^`]*after `git finish`/);
+});
+
+test('dev-issue commits before the local gate and finishes after it', () => {
+  const skill = read('SKILL.md');
+  const [commit, close] = [skill.indexOf('\n8. Commit'), skill.indexOf('\n9. Close')];
+  const step = skill.slice(commit, close).replace(/\s+/g, ' ');
+  assert(step.indexOf('git c -m') >= 0 && step.indexOf('git c -m') < step.indexOf('tool/check.dart'));
+  for (const text of ['a new `git c`', 'gate again']) assert(step.includes(text), text);
+  const finish = skill.slice(close, skill.indexOf('```', close));
+  assert(finish.includes('git finish --json'));
+  assert(!finish.includes('git c '));
+});
+
+test('dev-issue defers the issue edit when the host is in plan mode', () => {
+  const skill = read('SKILL.md');
+  const start = skill.indexOf('**Recon changed the cause or the scope**');
+  const step = skill.slice(start, skill.indexOf('## PHASE 3', start)).replace(/\s+/g, ' ');
+  for (const text of ['already in plan mode', 'no temporary file', '`## Pre-flight`', 'approved']) {
+    assert(step.includes(text), text);
+  }
 });
 
 test('dev-issue 7c points to retro only on session signals', () => {

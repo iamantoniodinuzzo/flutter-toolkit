@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dev-issue`: step 7a also reports a numbered verification step that the plan kept and the agent did not run, as
   `not run` with what would settle it, in the message before `git c`. (#137)
 
+### Fixed
+
+- `dev-issue`: close-out now states one order: report, `git c`, local gate on that commit, `git finish`. A red gate or a
+  later change means a new commit and a new gate run. (#138)
+- `dev-issue`: in a session already in plan mode, the corrected issue body goes into the plan and `gh issue edit` runs
+  from the pre-flight after approval. (#139)
+
 ## [4.2.1] - 2026-12-02
 
 ### Added
