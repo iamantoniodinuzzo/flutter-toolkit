@@ -19,6 +19,14 @@ test('dev-issue 7d checks flow friction after the lessons step', () => {
   assert.match(skill.slice(skill.indexOf('\n9. Close')), /steps 8-9[^`]*after `git finish`/);
 });
 
+test('dev-issue 7c points to retro only on session signals', () => {
+  const skill = read('SKILL.md');
+  const step = skill.slice(skill.indexOf('\n7c. '), skill.indexOf('\n7d. ')).replace(/\s+/g, ' ');
+  for (const text of ['timed out', 'more than twice', 'deviation from the plan reported in 7a', 'add one line',
+    'never invoke it yourself', 'offer to install it', '--skill retro', "without the user's yes",
+    'No signal: no line', 'never in `## Lessons`']) assert(step.includes(text), text);
+});
+
 test('flow-friction reference pins the repo and keeps the send gated', () => {
   const ref = read('references/flow-friction.md');
   const commands = ref.match(/`gh issue [^`]+`/g);
