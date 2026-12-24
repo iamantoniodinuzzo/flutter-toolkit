@@ -261,6 +261,12 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
     test name) in that same message. A criterion with no evidence is listed as not verified.
 7c. Lessons (`references/project-profile.md` §Lessons): in the same message, propose at most 2 lines for
     `## Lessons`, or none. They are written only if the user says yes, and go into the same commit.
+    Session audit: only when the session had a foreground command that timed out, a file edited more than
+    twice, or a deviation from the plan reported in 7a, add one line to that message naming the signal.
+    `retro` in the host's skill list: suggest running it after `git finish`; never invoke it yourself. Not in
+    the list: offer to install it (`npx skills add iamantoniodinuzzo/flutter-toolkit --skill retro --agent
+    <agent>`); install nothing without the user's yes. No signal: no line. Audit findings stay in `retro`,
+    never in `## Lessons`.
 7d. Flow friction: in the same message, say whether the session showed friction in this skill's own flow (two
     steps whose order contradicts, a step the project had to work around, an instruction you had to deviate
     from). Project or code friction stays in `## Lessons`. None: one line, `no friction in the skill's flow`.
@@ -314,4 +320,4 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Verify APIs before planning around them**: every package symbol the plan names goes through the **API check** in Phase 1, not during implementation.
 - **Null-safe Dart**: never `.catchError((_) => null)` on `Future<T?>`; use try/catch, the runtime rejects a bare `null` return from the handler.
 - **Riverpod autoDispose in tests**: `container.listen(provider, cb)` without assigning gets garbage-collected immediately; always `final sub = container.listen(...); try { await ... } finally { sub.close(); }`.
-- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do.
+- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do. `retro`: step 7c.

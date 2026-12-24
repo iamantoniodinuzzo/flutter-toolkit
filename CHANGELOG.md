@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dev-issue`: new close-out step 7d. Friction in the skill's own flow becomes a draft issue (or a comment on an
   existing one) for the toolkit repo, at most 2 per run, stripped of project details and sent only after the user
   confirms. (#135)
+- `dev-issue`: at close-out (step 7c), a session with a timed-out command, a file edited more than twice or a plan
+  deviation gets one line pointing to `retro`, or offering to install it. Nothing runs or installs by itself. (#134)
 
 ### Changed
 
