@@ -9,6 +9,8 @@ Amended by [ADR 0014](0014-tune-setup-surface-scope-and-memory-index.md): a `tun
 counts as one proposal in its cap of 5 and always waits for an ok.
 Amended by [ADR 0017](0017-retro-declared-learnings-destination.md): a project-declared learnings file
 replaces native memory, with its own pool of at most 3 proposals.
+Amended by #135: `dev-issue` is a third producer of the cross-repo toolkit issue, for friction in its own
+flow, with its own cap of 2 per run; it sends only after an ok.
 
 ## Context
 

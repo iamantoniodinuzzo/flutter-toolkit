@@ -261,10 +261,16 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
     test name) in that same message. A criterion with no evidence is listed as not verified.
 7c. Lessons (`references/project-profile.md` §Lessons): in the same message, propose at most 2 lines for
     `## Lessons`, or none. They are written only if the user says yes, and go into the same commit.
+7d. Flow friction: in the same message, say whether the session showed friction in this skill's own flow (two
+    steps whose order contradicts, a step the project had to work around, an instruction you had to deviate
+    from). Project or code friction stays in `## Lessons`. None: one line, `no friction in the skill's flow`.
+    Otherwise follow `references/flow-friction.md`, at most 2 findings per run: it drafts an issue or comment
+    for the toolkit repo, and nothing is sent until the user confirms the title and body.
 8. Local gate: the project has `tool/check.dart` → `dart run tool/check.dart` on the final commit, exit 0,
    and only then `git finish`. In projects derived from the starter a hook refuses `git finish` otherwise.
    Other local gate in the profile: run that instead.
 9. Close: `git c -m "<message>" --json`, then `git finish --json` (merge into `develop`, `Close #N`).
+   Friction that first appears in steps 8-9 goes through 7d after `git finish`.
 ```
 
 Before writing the plan's `## Files`, Glob the test folder for each touched lib file. Tests usually mirror `lib/`, but the folder can differ, and fakes or robots beside it (`*_fakes.dart`, `*_robot.dart`) are reusable. An existing test file is a MODIFY.
@@ -297,7 +303,7 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Branch type = issue label**: bug → bugfix, everything else → feature.
 - **Local gate before the merge**: `tool/check.dart` (or the profile's gate) green on the final commit, then `git finish`.
 - **The repo is the truth, the profile a cache**: a stale convention is fixed through the plan, not worked around.
-- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes.
+- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes. Friction in the skill's own flow goes to the toolkit repo (7d), also only on the user's yes.
 - **Scope first, then the frontier**: Phase 2 mismatches are round 1; never ask a question whose options depend on an unanswered one; never reopen a `Binding decision`.
 - **Never trust a narrated root cause without verification (bug)**: read the current code and git history of the cited file before planning a fix.
 - **Don't assume Dart-only**: check for backend code (`functions/`, `scripts/`) before declaring something out of the repo.

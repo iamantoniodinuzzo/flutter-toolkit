@@ -8,6 +8,29 @@ const dir = path.resolve(__dirname, '../../skills/dev-issue');
 const files = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)]);
 
+const read = f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
+
+test('dev-issue 7d checks flow friction after the lessons step', () => {
+  const skill = read('SKILL.md');
+  const step = skill.slice(skill.indexOf('\n7d. '), skill.indexOf('\n8. Local gate'));
+  assert(skill.indexOf('\n7c. ') < skill.indexOf('\n7d. '));
+  for (const text of ['references/flow-friction.md', 'at most 2 findings per run', 'until the user confirms',
+    'no friction', '## Lessons']) assert(step.includes(text), text);
+  assert.match(skill.slice(skill.indexOf('\n9. Close')), /steps 8-9[^`]*after `git finish`/);
+});
+
+test('flow-friction reference pins the repo and keeps the send gated', () => {
+  const ref = read('references/flow-friction.md');
+  const commands = ref.match(/`gh issue [^`]+`/g);
+  assert.equal(commands.length, 3);
+  for (const command of commands) {
+    assert(command.includes('--repo iamantoniodinuzzo/flutter-toolkit'), command);
+  }
+  for (const text of ['--state all', 'At most 2 findings per run', 'No answer means not sent',
+    'the project name', 'repository', 'issue numbers', 'paths', 'file contents', 'email',
+    'not logged in', 'refuses the send', 'No permission check']) assert(ref.includes(text), text);
+});
+
 test('dev-issue carries no project-specific names', () => {
   const banned = /pollicino|tomcat|common_ui|engage-srl|pegasus|#1\d{3}\b/i;
   for (const file of files(dir)) {

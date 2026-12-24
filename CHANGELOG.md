@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `retro`: a project can declare where learnings go with `- learnings: <path>` in `docs/agents/retro.md`. `retro` then
   writes nothing to native memory and proposes the entries for that file (`Learnings da scrivere`, max 3, written after
   an ok). Without the declaration nothing changes. (ADR 0017, #136)
+- `dev-issue`: new close-out step 7d. Friction in the skill's own flow becomes a draft issue (or a comment on an
+  existing one) for the toolkit repo, at most 2 per run, stripped of project details and sent only after the user
+  confirms. (#135)
 
 ### Changed
 
