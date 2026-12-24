@@ -254,6 +254,9 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
     the plan did not state (a rule applied more strictly or loosely, another source or algorithm, a test at
     another level) goes in that same message as a deviation: the choice, the alternative, a recommendation.
     A deviation already raised in chat during the work is listed again with the answer.
+    A numbered verification step that the plan kept and you did not run (an emulator or device check, a FAT)
+    goes in that same message as `not run`, with what would settle it: the user hears it before `git c`, not
+    after `git finish`.
 7b. Every acceptance criterion and definition-of-done item maps to evidence (file and line, command output,
     test name) in that same message. A criterion with no evidence is listed as not verified.
 7c. Lessons (`references/project-profile.md` §Lessons): in the same message, propose at most 2 lines for
