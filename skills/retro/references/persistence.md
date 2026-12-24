@@ -2,6 +2,26 @@
 
 Letto da `SKILL.md` («Persistenza») prima di instradare un apprendimento, scrivere una proposta o toccare la memoria nativa.
 
+## Destinazione dichiarata dal progetto
+
+Prima di instradare, leggi `docs/agents/retro.md` nella root del progetto della sessione. Il file è la dichiarazione, una riga:
+
+```
+- learnings: docs/learnings.md
+```
+
+Con quella riga, per gli apprendimenti (destinazione «memoria nativa» qui sotto):
+
+1. Nessuna scrittura nella memoria nativa, indice compreso.
+2. Ogni apprendimento è una proposta nel blocco `Learnings da scrivere`, che nomina il path dichiarato. Pool proprio, max 3: gli altri vanno in `No action` con il motivo. Si scrive solo dopo l'ok.
+3. Leggi prima il file dichiarato e, se una voce copre già il fatto, proponi di aggiornarla. Se il file manca, la proposta lo crea.
+4. Path tra i file che `retro` non legge mai (per esempio `CLAUDE.md`): proponi senza aprirlo e dichiara che la dedup non è stata fatta.
+5. Valore vuoto o path fuori dal progetto: ancora nessuna memoria nativa; gli apprendimenti restano in `Reported` con il motivo.
+6. Le preferenze personali dell'utente restano in `Reported`: il file è versionato e condiviso.
+7. Dove il testo accetta una voce in `MEMORY.md` come prova (Q6, `automation`), vale anche una voce del file dichiarato.
+
+Senza il file, o senza la riga `learnings:`, il resto di questo file vale invariato.
+
 ## Destinazioni
 
 Le configurazioni del progetto includono `AGENTS.md` e `.codex/config.toml` per Codex; le relative modifiche restano proposte finche non autorizzate.
@@ -12,7 +32,7 @@ Route each learning to exactly one destination:
 
 | Destinazione | Quando | Chi approva |
 |---|---|---|
-| Memoria nativa autorizzata; apprendimenti nel report se assente | Default. Serve *a volte*, dipende dal contesto della sessione (pattern scoperto, gotcha, preferenza) | Solo se consentito dall'host e dalle autorizzazioni correnti |
+| Memoria nativa autorizzata; apprendimenti nel report se assente | Default, senza destinazione dichiarata. Serve *a volte*, dipende dal contesto della sessione (pattern scoperto, gotcha, preferenza) | Solo se consentito dall'host e dalle autorizzazioni correnti |
 | Config del progetto target (`CLAUDE.md` / `.claude/settings.json` / hooks / `agents/`) | Convenzione permanente che deve guidare *ogni* sessione futura su questo repo | Proposta — aspetta l'ok |
 | Automation spec (skill / hook / slash command / subagent) | Pattern ripetuto che dovrebbe diventare automazione riutilizzabile | Proposta — aspetta l'ok |
 | Issue cross-repo su `iamantoniodinuzzo/flutter-toolkit` | L'attrito risale a una skill del toolkit stesso, non al progetto target | Proposta — aspetta l'ok |
@@ -30,7 +50,7 @@ Queste regole danno forma a una proposta `config` o `knowledge` che ha già il s
 2. **Puntatore prima del contenuto.** Se la regola esisteva e non è scattata, la proposta riformula prima il puntatore, con il caso e la condizione (vedi «Context pointers» in `references/writing-for-agents.md`); sposta il contenuto solo se la riformulazione non basta.
 3. **Regola spostata: prova e ripristino.** Una proposta che sposta una regola da sempre-caricata a skill o on-demand porta `prova:` (una domanda da porre in una sessione nuova, con il comportamento atteso) e `ripristino:` (come tornare indietro).
 
-**Prima di scrivere nella memoria nativa:**
+**Prima di scrivere nella memoria nativa** (mai con una destinazione dichiarata):
 Usa solo una destinazione offerta dall'agente e autorizzata. Se assente, lascia gli apprendimenti nel report; non creare `MEMORY.md` o altri sostituti. I passi seguenti su `MEMORY.md` si applicano solo alla memoria Claude quando presente.
 1. Leggi `MEMORY.md`. Se una voce esistente copre già il fatto, **aggiorna quel file** (segui il formato già in uso lì — spesso più fatti correlati nello stesso file, separati da `---`) invece di crearne uno nuovo.
 2. Se l'indice è cresciuto e più voci coprono lo stesso tema, consolidale in una.
@@ -72,6 +92,6 @@ Categorie: `skill gap` (l'agente ha sbagliato o ha impiegato più tentativi) · 
 
 Cap unico: **max 3 proposte** in "Proposed", ambiente incluso: restano le 3 di severità maggiore, le altre vanno in `No action` con il motivo. Un `automation` senza costo misurato è «strutturale». Più segnali che portano a una sola proposta contano una voce. Le scritture autorizzate "Applied" nella memoria nativa non contano nel cap — sono già fatte, non richiedono slot di attenzione dell'utente.
 
-Le bozze `issue` hanno un pool proprio: **max 3** in `Issue da aprire`, nell'ordine di provenienza Q3, Q2; le altre vanno in `No action` con il motivo. Il pool non consuma slot del cap di `Proposed` e viceversa.
+Le bozze `issue` hanno un pool proprio: **max 3** in `Issue da aprire`, nell'ordine di provenienza Q3, Q2; le altre vanno in `No action` con il motivo. Il pool non consuma slot del cap di `Proposed` e viceversa. Lo stesso vale per il pool `Learnings da scrivere` (max 3).
 
-Un fatto compare **una sola volta** nel report: un punto già in `Proposed`, `Applied` o `Reported` non diventa anche bozza di issue. Come proposta vince `Ambiente`: Q1 può nominarlo (verificarlo ora non è una proposta), Q5 tiene solo il comportamento dell'agente. Un'istruzione che è sia in `ripetute in sessione:` sia in `repeated user instructions:` è la proposta `automation`: Q5 non la riconta.
+Un fatto compare **una sola volta** nel report: un punto già in `Proposed`, `Applied`, `Reported` o `Learnings da scrivere` non diventa anche bozza di issue. Come proposta vince `Ambiente`: Q1 può nominarlo (verificarlo ora non è una proposta), Q5 tiene solo il comportamento dell'agente. Un'istruzione che è sia in `ripetute in sessione:` sia in `repeated user instructions:` è la proposta `automation`: Q5 non la riconta.

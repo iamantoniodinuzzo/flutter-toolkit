@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "End-of-task retrospective. Gathers verifiable evidence from the session transcript, answers six hard self-audit questions (least confident, what user is missing, most likely 3-month failure, unstated assumptions, smoother session, what worked well — backed by that evidence), turns recurring patterns and cross-session repeated instructions into standardization proposals, auto-persists reusable learnings to memory, flags unintegrated work, reads transcript-only environment signals to propose environment fixes, and proposes concrete fixes. Use when the user says \"/retro\", \"retrospettiva\", \"cosa mi sfugge\", \"self-audit\", after completing a significant deliverable (plan, milestone, feature, migration), at the end of `dev-issue` after merge, or before the session's context is about to be compacted."
+description: "End-of-task retrospective. Gathers verifiable evidence from the session transcript, answers six hard self-audit questions (least confident, what user is missing, most likely 3-month failure, unstated assumptions, smoother session, what worked well — backed by that evidence), turns recurring patterns and cross-session repeated instructions into standardization proposals, auto-persists reusable learnings to memory or proposes them for a project-declared file, flags unintegrated work, reads transcript-only environment signals to propose environment fixes, and proposes concrete fixes. Use when the user says \"/retro\", \"retrospettiva\", \"cosa mi sfugge\", \"self-audit\", after completing a significant deliverable (plan, milestone, feature, migration), at the end of `dev-issue` after merge, or before the session's context is about to be compacted."
 user-invocable: true
 ---
 
@@ -14,7 +14,7 @@ Answer in the conversation language. Honest, specific, non-defensive; no praise,
 
 ## Quando lanciarla
 
-A fine sessione, **prima** che il contesto venga compattato; a fine `dev-issue`, dopo il merge; su richiesta ("/retro", "retrospettiva", "cosa mi sfugge", "self-audit"). Sessione già compattata, transcript che non è la conversazione corrente (Q1–Q4 e Q6 diventano «non applicabile»), Codex, transcript assente o stantio → leggi `references/session-scope.md` prima di rispondere.
+A fine sessione, **prima** che il contesto venga compattato; a fine `dev-issue`, dopo il merge; su richiesta. Sessione già compattata, transcript che non è la conversazione corrente (Q1–Q4 e Q6 diventano «non applicabile»), Codex, transcript assente o stantio → leggi `references/session-scope.md` prima di rispondere.
 
 ## Passo 0 — Raccogli evidenze
 
@@ -43,9 +43,9 @@ Q1, Q2 e Q4 si ancorano ai file del `diff:` ATTRIBUITO/PARZIALE; con altri stati
 Answer all six, in this order, as separate sections:
 
 1. **Least confident** — Top 2-3 parts of what I produced that I'm least sure of: what is uncertain, what would verify it (a grep, a doc, a test); verify it NOW if it costs < 2 minutes. An `azioni esterne:` line with `verifica: no` is the first candidate: exit 0 is not "it works".
-2. **What the user is missing** — The biggest structural gap: missing artifacts, implicit contracts, things that live only in this conversation and will be lost. Then ask yourself, verbatim: «Is there anything else substantial that is worth saving for later from the context of this session?» (r/ClaudeCode, <https://www.reddit.com/r/ClaudeCode/comments/1xjfize/one_question_i_ask_my_coding_agent_before_closing.json>; attribuzione non verificata, 403 ai client automatici). Le risposte sono voci di Q2 con una destinazione di «Persistenza», o «nulla da aggiungere».
+2. **What the user is missing** — The biggest structural gap: missing artifacts, implicit contracts, things that live only in this conversation and will be lost. Then ask yourself, verbatim: «Is there anything else substantial that is worth saving for later from the context of this session?» (r/ClaudeCode, <https://www.reddit.com/r/ClaudeCode/comments/1xjfize.json>; attribuzione non verificata, 403 ai client automatici). Le risposte sono voci di Q2 con una destinazione di «Persistenza», o «nulla da aggiungere».
 3. **Most likely 3-month failure** — ONE primary cause with its failure mechanism, plus a runner-up; name the cheapest mitigation. An external action that failed and was relaunched (`esito errore`, then the same action in `azioni esterne:`) is cited here.
-   **Azione (Q2, Q3)**: ogni voce chiude con `Azione:` = `issue` · `test` · `doc` · `memoria` · `nessuna (<motivo>)`. `issue` porta una bozza di due righe (titolo; cosa deve essere vero a lavoro finito) e va in `Issue da aprire`; `test` e `doc` nominano il file; `memoria` rimanda ad `Applied`/`Reported`. In Q3 la mitigazione più economica è l'azione. Scegli l'azione che il fatto richiede, non una per riempire il campo.
+   **Azione (Q2, Q3)**: ogni voce chiude con `Azione:` = `issue` · `test` · `doc` · `memoria` · `nessuna (<motivo>)`. `issue` porta una bozza di due righe (titolo; cosa deve essere vero a lavoro finito) e va in `Issue da aprire`; `test` e `doc` nominano il file; `memoria` rimanda ad `Applied`/`Reported`/`Learnings`. In Q3 la mitigazione più economica è l'azione. Scegli l'azione che il fatto richiede, non una per riempire il campo.
 4. **Unstated assumptions** — Decisions made silently (scale, locale, edge cases, ordering, naming), each as "assumed X, never asked".
 5. **Smoother session** — Only concrete Passo 0 events: a failed call, a command run twice, a file rewritten repeatedly, a request the user repeated. No entry without a matching event; if Passo 0 found nothing, say so plainly.
 6. **What worked well** — One concrete pattern worth repeating, naming an artifact (skill, tool sequence, file, commit). If nothing stands out, say so.
@@ -71,7 +71,7 @@ Git in sola lettura. L'handoff si ancora ai **commit** della sessione: un commit
 
 ## Persistenza
 
-Ogni apprendimento va in una sola destinazione; tutto tranne la memoria nativa autorizzata è **proposta**, mai applicata senza ok. Prima di instradare, scrivere una proposta o toccare la memoria leggi `references/persistence.md` (destinazioni, forma della proposta, memoria, categorie, cap). Proposta che tocca `AGENTS.md`, `CLAUDE.md` o il testo di una skill → leggi anche `references/writing-for-agents.md`.
+Ogni apprendimento va in una sola destinazione; tutto tranne la memoria nativa autorizzata è **proposta**, mai applicata senza ok. Prima di instradare, scrivere una proposta o toccare la memoria leggi `references/persistence.md`. Un progetto che dichiara `learnings:` in `docs/agents/retro.md` non riceve memoria nativa: solo proposte per quel file. Proposta che tocca `AGENTS.md`, `CLAUDE.md` o il testo di una skill → leggi anche `references/writing-for-agents.md`.
 
 ## Report finale
 
@@ -82,6 +82,8 @@ Applied — solo con memoria nativa autorizzata
 1. [knowledge] <fatto> → memoria nativa: <destinazione>
 Reported — se la memoria non è disponibile
 1. [knowledge] <apprendimento conservato nel report>
+Learnings da scrivere — al posto di Applied con destinazione dichiarata, aspetto il tuo ok (max 3, pool separato)
+1. [knowledge] <fatto> → <path>
 Proposed — aspetto il tuo ok (max 3, per severità)
 2. [environment: tool-economy · guard] [costoso] <evidenza> → config progetto: <cosa> (repo: <dove | da confermare>)
 3. [environment: navigation · pointer] [attrito] <evidenza> → <cosa>
@@ -91,7 +93,7 @@ No action
 5. [friction] <cosa> — già coperto da <dove> | oltre il cap
 ```
 
-Ogni voce di Q2 e Q3 porta `Azione: issue → Issue da aprire n | test: <file> | doc: <file> | memoria → Applied n | nessuna (<motivo>)`. Tag ambiente con `· guard` o `· pointer` secondo `references/environment-lens.md`. Un fatto compare una sola volta; categorie, instradamento `automation` e regole dei cap in `references/persistence.md`.
+Ogni voce di Q2 e Q3 porta `Azione: issue → Issue da aprire n | test: <file> | doc: <file> | memoria → Applied n | Learnings n | nessuna (<motivo>)`. Tag ambiente con `· guard` o `· pointer` secondo `references/environment-lens.md`. Un fatto compare una sola volta; categorie, instradamento `automation` e regole dei cap in `references/persistence.md`.
 
 ## Anti-patterns
 
@@ -103,4 +105,4 @@ Ogni voce di Q2 e Q3 porta `Azione: issue → Issue da aprire n | test: <file> |
 - **Leggere un file di configurazione del progetto**, anche quando `global agents.md` si accende: è l'handoff a `tune-setup` con il comando della riga.
 - **Proposta ambiente senza un evento del transcript**, o con un repo di atterraggio assunto; riproporre come `friction` o `skill gap` un fatto già sotto `Ambiente`.
 - **Una proposta da Q6 senza prova**, o uno slash command per una ripetizione di una sola sessione.
-- Fixing things during the retro without authorization; native memory writes follow host permissions.
+- Fixing things during the retro without authorization.

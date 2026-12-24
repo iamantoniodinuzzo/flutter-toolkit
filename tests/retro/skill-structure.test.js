@@ -179,6 +179,29 @@ test('proposal shape rules and the agents-md handoff are wired (ADR 0015)', () =
   assert(anti.includes('vincolo meccanico') && anti.includes('handoff a `tune-setup`'), 'anti-patterns not extended');
 });
 
+test('a project can declare where learnings go (#136, ADR 0017)', () => {
+  const pointer = skill.slice(idx(skill, '## Persistenza'), idx(skill, '## Report finale'));
+  assert(pointer.includes('docs/agents/retro.md'), 'Persistenza does not name the declaration file');
+  const report = skill.slice(idx(skill, '## Report finale'), idx(skill, '## Anti-patterns'));
+  assert(report.includes('Learnings da scrivere') && report.includes('max 3, pool separato'), 'report misses the block');
+
+  const section = persistence.slice(
+    idx(persistence, '## Destinazione dichiarata dal progetto'),
+    idx(persistence, '## Destinazioni'),
+  );
+  for (const needle of ['docs/agents/retro.md', '- learnings: ', 'Nessuna scrittura nella memoria nativa',
+    'Learnings da scrivere', 'max 3', 'dopo l\'ok', 'il resto di questo file vale invariato']) {
+    assert(section.includes(needle), `declared destination misses: ${needle}`);
+  }
+
+  const adr = (n) => {
+    const dir = path.resolve(SKILL_DIR, '..', '..', 'docs', 'adr');
+    return fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((f) => f.startsWith(n))), 'utf8');
+  };
+  assert(adr('0017').includes('docs/agents/retro.md'));
+  for (const n of ['0009', '0011']) assert(adr(n).includes('ADR 0017'), `ADR ${n} does not point to 0017`);
+});
+
 test('ambiente proposal shape: guard / pointer (#105)', () => {
   const lens = read('references', 'environment-lens.md');
   const section = lens.slice(idx(lens, '## Forma della proposta ambiente'), idx(lens, '## Falsi positivi'));

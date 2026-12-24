@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `retro`: a project can declare where learnings go with `- learnings: <path>` in `docs/agents/retro.md`. `retro` then
+  writes nothing to native memory and proposes the entries for that file (`Learnings da scrivere`, max 3, written after
+  an ok). Without the declaration nothing changes. (ADR 0017, #136)
+
 ### Changed
 
 - `dev-issue`: step 7a also reports a numbered verification step that the plan kept and the agent did not run, as
