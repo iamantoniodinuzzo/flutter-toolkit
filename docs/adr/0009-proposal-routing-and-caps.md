@@ -7,6 +7,8 @@ Accepted (wayfinder ticket #64, map #57). Amended by
 progetto" and a separate pool of at most 3 issue drafts; the cap of 3 for `Proposed` is unchanged.
 Amended by [ADR 0014](0014-tune-setup-surface-scope-and-memory-index.md): a `tune-setup` batch
 counts as one proposal in its cap of 5 and always waits for an ok.
+Amended by [ADR 0017](0017-retro-declared-learnings-destination.md): a project-declared learnings file
+replaces native memory, with its own pool of at most 3 proposals.
 
 ## Context
 
