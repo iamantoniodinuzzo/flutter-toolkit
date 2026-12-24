@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.2] - 2026-12-24
+
+### Added
+
+- `retro`: a project can declare where learnings go with `- learnings: <path>` in `docs/agents/retro.md`. `retro` then
+  writes nothing to native memory and proposes the entries for that file (`Learnings da scrivere`, max 3, written after
+  an ok). Without the declaration nothing changes. (ADR 0017, #136)
+- `dev-issue`: new close-out step 7d. Friction in the skill's own flow becomes a draft issue (or a comment on an
+  existing one) for the toolkit repo, at most 2 per run, stripped of project details and sent only after the user
+  confirms. (#135)
+- `dev-issue`: at close-out (step 7c), a session with a timed-out command, a file edited more than twice or a plan
+  deviation gets one line pointing to `retro`, or offering to install it. Nothing runs or installs by itself. (#134)
+
+### Changed
+
+- `dev-issue`: step 7a also reports a numbered verification step that the plan kept and the agent did not run, as
+  `not run` with what would settle it, in the message before `git c`. (#137)
+
+### Fixed
+
+- `dev-issue`: close-out now states one order: report, `git c`, local gate on that commit, `git finish`. A red gate or a
+  later change means a new commit and a new gate run. (#138)
+- `dev-issue`: in a session already in plan mode, the corrected issue body goes into the plan and `gh issue edit` runs
+  from the pre-flight after approval. (#139)
+
 ## [4.2.1] - 2026-12-02
 
 ### Added

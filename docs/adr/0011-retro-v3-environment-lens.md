@@ -7,6 +7,8 @@ solo la decisione 1. Amended by [ADR 0015](0015-retro-proposal-shape-and-agents-
 `global agents.md` signal now prints an explicit handoff to `tune-setup`; the invariant has no exception.
 Amended by [ADR 0016](0016-retro-ci-trigger-read.md): "configuration file" means the agent's
 configuration; after a direct merge the script reads the `on:` triggers of `.github/workflows`.
+Amended by [ADR 0017](0017-retro-declared-learnings-destination.md): `docs/agents/retro.md` is a project
+declaration, not agent configuration, and `retro` reads it.
 
 ## Context
 

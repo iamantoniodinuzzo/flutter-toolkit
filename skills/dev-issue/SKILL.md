@@ -138,7 +138,7 @@ An open `Depends on` in the starter format **stops** here: report it, do not pla
 
 If the code disproves the narrated cause and there is no solid alternative, say so before writing the plan. Do not force a narrative the facts do not support.
 
-**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it.
+**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it. Host already in plan mode: write no temporary file and edit no issue yet. Show the draft in the round, put the accepted body in the plan, and list the `gh issue edit` in `## Pre-flight` right after `git start`, to run once the plan is approved. The accepted draft counts as the new outcome for the questions that hang off it.
 
 ---
 
@@ -254,14 +254,32 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
     the plan did not state (a rule applied more strictly or loosely, another source or algorithm, a test at
     another level) goes in that same message as a deviation: the choice, the alternative, a recommendation.
     A deviation already raised in chat during the work is listed again with the answer.
+    A numbered verification step that the plan kept and you did not run (an emulator or device check, a FAT)
+    goes in that same message as `not run`, with what would settle it: the user hears it before `git c`, not
+    after `git finish`.
 7b. Every acceptance criterion and definition-of-done item maps to evidence (file and line, command output,
     test name) in that same message. A criterion with no evidence is listed as not verified.
 7c. Lessons (`references/project-profile.md` §Lessons): in the same message, propose at most 2 lines for
     `## Lessons`, or none. They are written only if the user says yes, and go into the same commit.
-8. Local gate: the project has `tool/check.dart` → `dart run tool/check.dart` on the final commit, exit 0,
-   and only then `git finish`. In projects derived from the starter a hook refuses `git finish` otherwise.
-   Other local gate in the profile: run that instead.
-9. Close: `git c -m "<message>" --json`, then `git finish --json` (merge into `develop`, `Close #N`).
+    Session audit: only when the session had a foreground command that timed out, a file edited more than
+    twice, or a deviation from the plan reported in 7a, add one line to that message naming the signal.
+    `retro` in the host's skill list: suggest running it after `git finish`; never invoke it yourself. Not in
+    the list: offer to install it (`npx skills add iamantoniodinuzzo/flutter-toolkit --skill retro --agent
+    <agent>`); install nothing without the user's yes. No signal: no line. Audit findings stay in `retro`,
+    never in `## Lessons`.
+7d. Flow friction: in the same message, say whether the session showed friction in this skill's own flow (two
+    steps whose order contradicts, a step the project had to work around, an instruction you had to deviate
+    from). Project or code friction stays in `## Lessons`. None: one line, `no friction in the skill's flow`.
+    Otherwise follow `references/flow-friction.md`, at most 2 findings per run: it drafts an issue or comment
+    for the toolkit repo, and nothing is sent until the user confirms the title and body.
+8. Commit, then local gate. Once the 7a-7d message is out and its questions are answered:
+   `git c -m "<message>" --json`, then the gate on that commit, exit 0. The project has `tool/check.dart` →
+   `dart run tool/check.dart`; other local gate in the profile: run that instead. In projects derived from the
+   starter a hook refuses `git finish` otherwise.
+   A red gate or any later change: fix, a new `git c`, and the gate again on the new commit. When the change
+   makes something in the 7a-7d message untrue, tell the user before step 9.
+9. Close: `git finish --json` (merge into `develop`, `Close #N`), only with the gate green on the last commit.
+   Friction that first appears in steps 8-9 goes through 7d after `git finish`.
 ```
 
 Before writing the plan's `## Files`, Glob the test folder for each touched lib file. Tests usually mirror `lib/`, but the folder can differ, and fakes or robots beside it (`*_fakes.dart`, `*_robot.dart`) are reusable. An existing test file is a MODIFY.
@@ -292,9 +310,9 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Preconditions first**: no git-flow aliases, no plan. Stop with the install pointer; never install them yourself.
 - **Branch in the plan, not before**: the branch is the first execution action, after approval.
 - **Branch type = issue label**: bug → bugfix, everything else → feature.
-- **Local gate before the merge**: `tool/check.dart` (or the profile's gate) green on the final commit, then `git finish`.
+- **Local gate before the merge**: `git c`, then `tool/check.dart` (or the profile's gate) green on that commit, then `git finish`.
 - **The repo is the truth, the profile a cache**: a stale convention is fixed through the plan, not worked around.
-- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes.
+- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes. Friction in the skill's own flow goes to the toolkit repo (7d), also only on the user's yes.
 - **Scope first, then the frontier**: Phase 2 mismatches are round 1; never ask a question whose options depend on an unanswered one; never reopen a `Binding decision`.
 - **Never trust a narrated root cause without verification (bug)**: read the current code and git history of the cited file before planning a fix.
 - **Don't assume Dart-only**: check for backend code (`functions/`, `scripts/`) before declaring something out of the repo.
@@ -305,4 +323,4 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Verify APIs before planning around them**: every package symbol the plan names goes through the **API check** in Phase 1, not during implementation.
 - **Null-safe Dart**: never `.catchError((_) => null)` on `Future<T?>`; use try/catch, the runtime rejects a bare `null` return from the handler.
 - **Riverpod autoDispose in tests**: `container.listen(provider, cb)` without assigning gets garbage-collected immediately; always `final sub = container.listen(...); try { await ... } finally { sub.close(); }`.
-- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do.
+- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do. `retro`: step 7c.
