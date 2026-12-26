@@ -1,4 +1,14 @@
-# Close-out: steps 7a-9
+# Close-out: steps 7-9
+
+7. Verifier. Features, and bugs whose diff touches 2 or more source files (tests, changelog and docs not
+   counted); otherwise skip it and say why in the 7a-7d message. Launch a generic subagent (a read-only type
+   where the host has one) on the same model tier as this session, named at launch. It gets the absolute path
+   of `references/verifier-agent.md` ("cannot read it: reply `PROMPT NOT READ` and stop"), the issue text, the
+   decisions from the Q&A rounds, the approved plan, the project root and the paths of the project rules. It
+   reads the uncommitted diff itself and edits nothing. Check each finding against the code: fix it and re-run
+   the affected tests, or tell the user in the 7a-7d message; a dismissed one gets one line why. No subagents,
+   permission denied or `PROMPT NOT READ`: read `references/verifier-agent.md`, do the same checks yourself,
+   and the report says they were not independent.
 
 7a. Close-out, before `git c`: re-read the plan's `## Decisions to honour` lines against the diff and report each to the user as the test
     that now covers it (file and name) or `manual, not run`; a test the plan promised and the diff lacks is
@@ -25,11 +35,12 @@
     from). Project or code friction stays in `## Lessons`. None: one line, `no friction in the skill's flow`.
     Otherwise follow `references/flow-friction.md`, at most 2 findings per run: it drafts an issue or comment
     for the toolkit repo, and nothing is sent until the user confirms the title and body.
-8. Commit, then local gate. Once the 7a-7d message is out and its questions are answered:
-   `git c -m "<message>" --json`, then the gate on that commit, exit 0. The project has `tool/check.dart` →
+8. Commit, then local gate. The 7a-7d message ends your turn: no `git c` runs in the turn that sends it. After
+   the user replies, with its questions answered:
+   `git add` the files of the change (`git c` commits only what is staged), then `git c -m "<message>" --json`, then the gate on that commit, exit 0. The project has `tool/check.dart` →
    `dart run tool/check.dart`; other local gate in the profile: run that instead. In projects derived from the
    starter a hook refuses `git finish` otherwise.
-   A red gate or any later change: fix, a new `git c`, and the gate again on the new commit. When the change
+   A red gate or any later change: fix, `git add`, a new `git c`, and the gate again on the new commit. When the change
    makes something in the 7a-7d message untrue, tell the user before step 9.
 9. Close: `git finish --json` (merge into `develop`, `Close #N`), only with the gate green on the last commit.
    Friction that first appears in steps 8-9 goes through 7d after `git finish`.

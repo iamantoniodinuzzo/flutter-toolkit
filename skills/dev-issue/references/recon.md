@@ -1,6 +1,8 @@
 # Phase 1: recon checks
 
-**Agent A: Issue + epic**
+With a recon agent launched, it does checks B and C (`references/recon-agent.md` is its prompt, not yours). A, D, E, the API check and the doc gates stay in this session.
+
+**Check A: Issue + epic**
 
 - The issue JSON from Phase 0: title, full body, acceptance criteria, linked issues, labels.
 - `<epic_number>` given: `gh issue view <epic_number> --json title,body,state,comments`. Otherwise search the body for "Part of #NNN" and read that issue.
@@ -8,7 +10,7 @@
 - Read the resolution comments of every closed decision issue the body or its comments link, plus every issue that cites this one: `gh issue list --state all --search "#<issue_number> in:body,comments"`. A decision's resolution often names the tickets it binds without being linked back. They hold the decisions the plan must honour.
 - **Sentry ID or link in the body**: read `references/sentry.md` §Fetch the event, if a Sentry tool is available.
 
-**Agent B: Code referenced in the issue**
+**Check B: Code referenced in the issue**
 
 - Extract every file path mentioned in the issue body.
 - Read those files plus the obvious neighbours (feature: the overlay if it is about a chart, the provider if it is about a widget; bug: every reader and writer of the field or state involved). Grep every caller of what you would touch.
@@ -18,18 +20,18 @@
 - **Don't assume Dart-only.** The repo can hold backend code beside the app (`functions/`, `scripts/`, `server/`). If the issue talks about an external trigger, webhook or backend, check whether such a directory exists before calling it out of scope.
 - Feature/task only: check whether a shared package (profile: `shared package`) already partially covers the work.
 
-**Agent C: Shared package + workspace context** *(feature/task/epic; skip or shrink for a bug isolated to one file)*
+**Check C: Shared package + workspace context** *(feature/task/epic; skip or shrink for a bug isolated to one file)*
 
 - Read the shared package's `pubspec.yaml` and entry point (from the profile).
 - Check whether the needed dependencies are already present across the apps' pubspecs.
 - Identify a prior architectural pattern to follow as reference.
 
-**Agent D: Build environment state** *(feature/task/epic)*
+**Check D: Build environment state** *(feature/task/epic)*
 
 - Generated code: per the profile, or `git check-ignore -v <a .g.dart path>`. Gitignored and nothing generated yet: the regen command is **step 0** of the plan, before any implementation.
 - Package APIs the plan names: run the **API check** below (it runs for bugs too).
 
-**Agent E: Root-cause verification** *(replaces Agent D for bugs)*
+**Check E: Root-cause verification** *(replaces check D for bugs)*
 
 The issue narrates a cause ("trigger X doesn't do Y", "field Z is missing"). **Do not treat it as established.** Verify it against the code:
 

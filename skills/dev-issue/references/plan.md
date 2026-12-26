@@ -5,7 +5,7 @@ The plan must contain:
 ```
 ## Context
 Why this change exists: problem, motivation, expected outcome. Reference to the issue and epic.
-If a bug: what Agent E confirmed or disproved. Names each doc gate opened and the rule it gave.
+If a bug: what check E confirmed or disproved. Names each doc gate opened and the rule it gave.
 
 ## Decisions to honour
 Each decision the issue, its epic or a linked decision issue already made (including `Binding decisions`):
@@ -58,8 +58,12 @@ For every non-trivial file: key approach + 1-line rationale. Reference reusable 
 6. The issue's `How to verify` commands, exactly as written, with their output.
 7. Changelog policy from the profile applied (entry present, linted).
 7a. Every line under "Decisions to honour" has a test or a manual step that proves it; name it here.
-Close-out (steps 7a-9): read <resolved path of close-out.md> before the first `git c`. Write the real
-path here, so the steps can still be found after the context is cleared.
+Close-out, in this order. Read <resolved path of close-out.md> before C1; write the real path here, so the
+steps can still be found after the context is cleared.
+C1. Verifier (step 7), or why it does not apply.
+C2. Report 7a-7d sent to the user in chat; the turn ends there.
+C3. After the user replies: `git c`, then the local gate on that commit.
+C4. `git finish`.
 ```
 
 Before writing the plan's `## Files`, Glob the test folder for each touched lib file. Tests usually mirror `lib/`, but the folder can differ, and fakes or robots beside it (`*_fakes.dart`, `*_robot.dart`) are reusable. An existing test file is a MODIFY.

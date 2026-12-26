@@ -13,7 +13,7 @@ description: >
 
 ## Runtime and resources
 
-Use the current agent's native file, search, shell and question tools; plain-text questions and direct sequential reads are valid fallbacks. Subagents are optional and need host permission. Bundled paths below are relative to this installed skill directory (`references/`); application paths are relative to the target project. The skill holds no project facts: layout, commands and rules are **read** from the target project (`CLAUDE.md`, `AGENTS.md`, `docs/agents/`, the repo itself) and remembered in the project's own `docs/agents/dev-issue.md` (`references/project-profile.md`). Never store anything inside this skill's directory: a plugin update replaces it. Plan mode: use the host's when it has one; otherwise write the plan, show it, and wait for an explicit "go" before any edit. Required capabilities: `gh` and git-flow aliases (Phase 0). A missing optional capability (Sentry tool, `ctx7`, plan mode) is named in the report, never invented.
+Use the current agent's native file, search, shell and question tools; plain-text questions and direct sequential reads are valid fallbacks. Invoking this skill is the user's request for the two subagents it describes, the recon agent in Phase 1 and the verifier at close-out: launch them when their conditions hold, without asking again. A host that has no subagents or denies the launch gets the inline fallback. Bundled paths below are relative to this installed skill directory (`references/`); application paths are relative to the target project. The skill holds no project facts: layout, commands and rules are **read** from the target project (`CLAUDE.md`, `AGENTS.md`, `docs/agents/`, the repo itself) and remembered in the project's own `docs/agents/dev-issue.md` (`references/project-profile.md`). Never store anything inside this skill's directory: a plugin update replaces it. Plan mode: use the host's when it has one; otherwise write the plan, show it, and wait for an explicit "go" before any edit. Required capabilities: `gh` and git-flow aliases (Phase 0). A missing optional capability (Sentry tool, `ctx7`, plan mode) is named in the report, never invented.
 
 Starts development of one GitHub issue. Reads the issue, explores the referenced code, detects scope mismatches, asks the questions that actually need asking with reasoned recommendations, then plans. The branch is created as the **first execution action**, after the plan is approved, never before.
 
@@ -58,12 +58,13 @@ Also read the target project's `CLAUDE.md` / `AGENTS.md` / `docs/agents/`: they 
 
 ## PHASE 1: Parallel recon (no user interaction)
 
-Pick the mode first:
+Pick the mode first, before opening any code file: count the areas the issue touches (feature, package, backend) and run one filename-only search for its keywords. Say both counts and the mode in one line. The counts alone decide: 2 areas are enough however small they are.
 
-- **Inline** (default when the issue sits in one feature dir): run the checks below yourself with Read, Grep, `gh` and `git`, in parallel tool calls. A subagent starts cold and re-derives context you already hold.
-- **Agents**: when the scope spans several unrelated feature dirs, or the user asks. Launch the agents in parallel as read-only searchers (they only locate and read code), only where the host allows spawning. Root-cause verification (Agent E) is judgment, not search: run it inline.
+- **Inline** (below the threshold: one area and at most 8 relevant files): run the checks below yourself with Read, Grep, `gh` and `git`, in parallel tool calls. A subagent starts cold and re-derives context you already hold.
+- **Recon agent** (at least 2 areas, or more than 8 relevant files; 8 is a starting point, not a measured value): launch one agent for the code, plus a second only for an independent area such as the backend. Each is a generic subagent (a read-only type where the host has one) on a mid-tier model named at launch, never inherited. It gets the absolute path of `references/recon-agent.md` ("cannot read it: reply `PROMPT NOT READ` and stop"), the issue text, its area and the project root. Do not open that file yourself. While it runs, do your own checks without repeating its search; afterwards re-read only the files you will change.
+- **Fallback**: no subagents on this host, permission denied, or `PROMPT NOT READ`: run the same checks inline and say so in the report.
 
-Read `references/recon.md` now, when this phase starts, even if you read it before a compaction. It holds the checks: Agent A (issue and epic), B (referenced code), C (shared package), D (build environment), E (root-cause verification, replaces D for bugs), then the **API check** and the **doc gates**, both run for every issue type before Phase 4.
+Read `references/recon.md` now, when this phase starts, even if you read it before a compaction. It holds the checks: A (issue and epic), B (referenced code), C (shared package), D (build environment), E (root-cause verification, replaces D for bugs), then the **API check** and the **doc gates**, both run for every issue type before Phase 4.
 
 ---
 
@@ -83,7 +84,7 @@ An open `Depends on` in the starter format **stops** here: report it, do not pla
 
 **D. Scope creep.** Narrow acceptance criteria but the context pushes toward more? Call it out; put the extra in the plan as OUT OF SCOPE.
 
-**E. Unverified claim (bug).** Is the narrated root cause (Agent E) confirmed by the current code, or disproven/stale? Always report the outcome, even when confirmed:
+**E. Unverified claim (bug).** Is the narrated root cause (Check E) confirmed by the current code, or disproven/stale? Always report the outcome, even when confirmed:
 > ⚠ **Issue claims X as the cause. Verification at `<file>:<lines>` (commit `<hash>`) shows Y: [confirmed / disproven / partially true]. Plan proceeds on [issue narrative / code evidence].**
 
 If the code disproves the narrated cause and there is no solid alternative, say so before writing the plan. Do not force a narrative the facts do not support.
@@ -124,7 +125,7 @@ No open-ended questions. Each option needs a clear description of what it implie
 | **Integration point** | Where in the UI, if the issue doesn't specify |
 | **Prerequisites** | A prerequisite is open: unblock strategy or temporary mock |
 | **Feature scope** | Edge behaviours the issue doesn't cover (empty state, network error) |
-| **Root cause (bug)** | Agent E can't confirm the cause, or needs external data before deciding the fix |
+| **Root cause (bug)** | Check E can't confirm the cause, or needs external data before deciding the fix |
 | **Fix scope (bug)** | Backend + client vs one side; optional hardening in or out |
 
 ### Don't ask about
@@ -158,7 +159,7 @@ Surface to the user **only** an answer that carries real signal (an actual risk,
 
 ## CLOSE-OUT: report, commit, gate, merge
 
-Read `references/close-out.md` now, when this phase starts, even if you read it before a compaction. The phase starts once the implementation is verified, before the first `git c`. The order holds whatever else happens: every deviation from the approved plan is reported in chat; then `git c -m "<message>" --json`; then the local gate, exit 0, on that commit; only then `git finish --json`.
+Read `references/close-out.md` now, when this phase starts, even if you read it before a compaction. The phase starts once the implementation is verified, before the first `git c`. The order holds whatever else happens, for a one-line bug too: the verifier (step 7; when it does not apply, the report says why); then the report of steps 7a-7d, sent in chat, with every deviation from the approved plan, and the turn ends there; after the user replies, `git c -m "<message>" --json`; then the local gate, exit 0, on that commit; only then `git finish --json`. No `git c` runs in the turn that sends that report.
 
 ---
 
@@ -180,6 +181,7 @@ Read `references/epic.md` now, when this phase starts, even if you read it befor
 - **Never trust a narrated root cause without verification (bug)**: read the current code and git history of the cited file before planning a fix.
 - **Don't assume Dart-only**: check for backend code (`functions/`, `scripts/`) before declaring something out of the repo.
 - **Every question carries a recommendation**: guide the user, don't offload the decision.
+- **Report before commit**: the 7a-7d report ends the turn; the first `git c` comes after the user replies.
 - **Plan approval is the gate**: no free-text "ok?".
 - **No goldplating**: don't add features or refactors the issue didn't ask for.
 - **Deviations go to the user, in chat**: when the code cannot meet a "Decisions to honour" line, or you notice the approved plan breaks one, stop and tell the user in that turn with the alternatives and a recommendation. The same holds for any behaviour you are about to implement that the plan states differently or not at all: raise it the moment you choose; 7a is the backstop. A code comment or a plan footnote does not count as telling them.
