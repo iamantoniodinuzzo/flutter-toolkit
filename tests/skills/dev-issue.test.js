@@ -119,7 +119,7 @@ test('dev-issue launches recon agents only above the threshold', () => {
 
 test('dev-issue recon agent returns a bounded fixed structure', () => {
   has(flat('references/recon-agent.md'), ['at most 60 lines', 'No pasted code', 'no file on disk', '`path:line`',
-    '## Relevant files', '## Partial implementations', '## Callers', '## Reuse and warnings', '## Not found', 'shared package', '`pubspec.yaml` dependencies']);
+    '## Relevant files', '## Partial implementations', '## Callers', '## Reuse and warnings', '## Not found', 'shared package', '`pubspec.yaml` dependencies', 'never run the tests']);
 });
 
 test('dev-issue runs a read-only verifier before the report and the commit', () => {
