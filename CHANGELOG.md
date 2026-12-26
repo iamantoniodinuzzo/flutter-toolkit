@@ -7,11 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `dev-issue`: two read-only subagents, with their prompts in the skill folder. A recon agent (a second one only for an
+  independent area) runs when an issue touches at least 2 areas or more than 8 files, and returns at most 60 lines. A
+  verifier checks the uncommitted diff against the issue and the plan before the report and the commit. Without
+  subagents the same checks run inline and the report says so. Running `dev-issue` counts as asking for these two
+  agents, so they launch without a further question. (#143)
+
 ### Changed
 
 - `dev-issue`: `SKILL.md` is a core under 20,000 characters, so a compaction no longer cuts off the late steps. The
   Phase 1 checks, the plan template, close-out steps 7a-9 and epic closing moved to `references/`, each read when its
   phase starts. No rule changed, except that the final report now suggests a fresh session for follow-up work. (#142)
+
+### Fixed
+
+- `dev-issue`: the close-out report is no longer skipped before `git c`. The report now ends the turn and the commit
+  comes after your reply, so each issue needs one more answer. Naming the step, or asking for a report heading, was
+  not enough in headless runs. (#144)
+- `dev-issue`: close-out stages the changed files before `git c`, which commits only what is staged.
 
 ## [4.2.2] - 2026-12-24
 

@@ -25,7 +25,8 @@ test('dev-issue commits before the local gate and finishes after it', () => {
   assert(commit >= 0 && commit < close);
   const step = out.slice(commit, close).replace(/\s+/g, ' ');
   assert(step.indexOf('git c -m') >= 0 && step.indexOf('git c -m') < step.indexOf('tool/check.dart'));
-  for (const text of ['a new `git c`', 'gate again']) assert(step.includes(text), text);
+  assert(step.indexOf('`git add`') >= 0 && step.indexOf('`git add`') < step.indexOf('git c -m'));
+  for (const text of ['`git add`, a new `git c`', 'gate again']) assert(step.includes(text), text);
   const finish = out.slice(close);
   assert(finish.includes('git finish --json'));
   assert(!finish.includes('git c '));
@@ -98,4 +99,59 @@ test('dev-issue carries no project-specific names', () => {
   for (const file of files(dir)) {
     assert.doesNotMatch(fs.readFileSync(file, 'utf8'), banned, path.relative(dir, file));
   }
+});
+
+const flat = f => read(f).replace(/\s+/g, ' ');
+const has = (text, list) => { for (const t of list) assert(text.includes(t), t); };
+const section = (skill, heading) => {
+  const start = skill.indexOf(`\n${heading}`);
+  assert(start >= 0, heading);
+  return skill.slice(start, skill.indexOf('\n## ', start + 1)).replace(/\s+/g, ' ');
+};
+
+test('dev-issue launches recon agents only above the threshold', () => {
+  const phase = section(read('SKILL.md'), '## PHASE 1:');
+  has(phase, ['before opening any code file', 'at least 2 areas', 'more than 8 relevant files', 'one agent for the code',
+    'a second only for an independent area', 'Say both counts and the mode', 'The counts alone decide']);
+  has(section(read('SKILL.md'), '## Runtime and resources'), ['Invoking this skill is the user\'s request for the two subagents']);
+  assert.doesNotMatch(flat('SKILL.md') + flat('references/recon.md'), /Agent [A-E]\b/);
+});
+
+test('dev-issue recon agent returns a bounded fixed structure', () => {
+  has(flat('references/recon-agent.md'), ['at most 60 lines', 'No pasted code', 'no file on disk', '`path:line`',
+    '## Relevant files', '## Partial implementations', '## Callers', '## Reuse and warnings', '## Not found', 'shared package', '`pubspec.yaml` dependencies']);
+});
+
+test('dev-issue runs a read-only verifier before the report and the commit', () => {
+  const out = read('references/close-out.md');
+  const at = ['\n7. Verifier', '\n7a. ', '\n8. Commit'].map(t => out.indexOf(t));
+  assert(at.every((n, i) => n > (at[i - 1] ?? -1)), String(at));
+  has(out.slice(at[0], at[1]).replace(/\s+/g, ' '), ['Features', '2 or more source files', 'the issue text',
+    'decisions from the Q&A rounds', 'approved plan', 'Check each finding']);
+  has(flat('references/verifier-agent.md'), ['never edit', 'git diff HEAD', 'untracked', '`file:line`',
+    'cannot verify from the diff', 'Do not run the tests or the gate']);
+});
+
+test('dev-issue ships agent prompts and names tiers, not models', () => {
+  for (const [from, name] of [['SKILL.md', 'recon-agent'], ['references/close-out.md', 'verifier-agent']]) {
+    assert(fs.existsSync(path.join(dir, 'references', `${name}.md`)), name);
+    assert(read(from).includes(`references/${name}.md`), name);
+  }
+  has(section(read('SKILL.md'), '## PHASE 1:'), ['mid-tier model named at launch']);
+  has(flat('references/close-out.md'), ['same model tier as this session, named at launch']);
+  for (const file of files(dir)) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\b(haiku|sonnet|opus|fable)\b/i, file);
+});
+
+test('dev-issue falls back inline when a subagent cannot run or read its prompt', () => {
+  for (const text of [section(read('SKILL.md'), '## PHASE 1:'), flat('references/close-out.md')]) {
+    has(text, ['permission denied', 'PROMPT NOT READ', 'report']);
+  }
+});
+
+test('dev-issue sends the report before the first git c, in every place that lists the close-out', () => {
+  has(section(read('SKILL.md'), '## CLOSE-OUT'), ['for a one-line bug too', 'No `git c` runs in the turn that sends that report']);
+  has(flat('references/close-out.md'), ['The 7a-7d message ends your turn']);
+  const plan = read('references/plan.md');
+  const at = ['Verifier (step 7)', 'Report 7a-7d', 'the turn ends there', '`git finish`'].map(t => plan.indexOf(t));
+  assert(at.every((n, i) => n > (at[i - 1] ?? -1)), String(at));
 });
