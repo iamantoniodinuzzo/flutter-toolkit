@@ -25,3 +25,4 @@ Read by the `dev-issue` skill. Facts are a cache: the repo wins. Update through 
 - Compile every shared code snippet against the pinned package version before shipping it. (#111 in this project: the `AsyncErrorLogger` shipped by #52 did not analyze on Riverpod 3.5.0; `ProviderObserver` is a base class and `ProviderException` lives in `misc.dart`.)
 - Run each acceptance-criterion command on the baseline before planning. (#111 in this project: AC2's grep matched the correct `WidgetRef ref` and could never go green.)
 - Test a skill's wording change with a headless run, `claude -p --plugin-dir <checkout>`, in a throwaway project; structure tests only prove the text exists. (#136 in this project: this run is what showed the declared destination being followed.)
+- When a headless run shows a skipped step, run the `develop` copy of the skill the same way before blaming the change. (#142 in this project: the missing close-out report happened with the old skill too.)
