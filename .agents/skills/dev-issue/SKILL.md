@@ -13,7 +13,7 @@ description: >
 
 ## Runtime and resources
 
-Use the current agent's native file, search, shell and question tools; plain-text questions and direct sequential reads are valid fallbacks. Subagents are optional and need host permission. Bundled paths below are relative to this installed skill directory (`references/`); application paths are relative to the target project. The skill holds no project facts: layout, commands and rules are **read** from the target project (`CLAUDE.md`, `AGENTS.md`, `docs/agents/`, the repo itself) and remembered in the project's own `docs/agents/dev-issue.md` (`references/project-profile.md`). Never store anything inside this skill's directory: a plugin update replaces it. Plan mode: use the host's when it has one; otherwise write the plan, show it, and wait for an explicit "go" before any edit. Required capabilities: `gh` and git-flow aliases (Phase 0). A missing optional capability (Sentry tool, `ctx7`, plan mode) is named in the report, never invented.
+Use the current agent's native file, search, shell and question tools; plain-text questions and direct sequential reads are valid fallbacks. Invoking this skill is the user's request for the two subagents it describes, the recon agent in Phase 1 and the verifier at close-out: launch them when their conditions hold, without asking again. A host that has no subagents or denies the launch gets the inline fallback. Bundled paths below are relative to this installed skill directory (`references/`); application paths are relative to the target project. The skill holds no project facts: layout, commands and rules are **read** from the target project (`CLAUDE.md`, `AGENTS.md`, `docs/agents/`, the repo itself) and remembered in the project's own `docs/agents/dev-issue.md` (`references/project-profile.md`). Never store anything inside this skill's directory: a plugin update replaces it. Plan mode: use the host's when it has one; otherwise write the plan, show it, and wait for an explicit "go" before any edit. Required capabilities: `gh` and git-flow aliases (Phase 0). A missing optional capability (Sentry tool, `ctx7`, plan mode) is named in the report, never invented.
 
 Starts development of one GitHub issue. Reads the issue, explores the referenced code, detects scope mismatches, asks the questions that actually need asking with reasoned recommendations, then plans. The branch is created as the **first execution action**, after the plan is approved, never before.
 
@@ -58,62 +58,13 @@ Also read the target project's `CLAUDE.md` / `AGENTS.md` / `docs/agents/`: they 
 
 ## PHASE 1: Parallel recon (no user interaction)
 
-Pick the mode first:
+Pick the mode first, before opening any code file: count the areas the issue touches (feature, package, backend) and run one filename-only search for its keywords. Say both counts and the mode in one line. The counts alone decide: 2 areas are enough however small they are.
 
-- **Inline** (default when the issue sits in one feature dir): run the checks below yourself with Read, Grep, `gh` and `git`, in parallel tool calls. A subagent starts cold and re-derives context you already hold.
-- **Agents**: when the scope spans several unrelated feature dirs, or the user asks. Launch the agents in parallel as read-only searchers (they only locate and read code), only where the host allows spawning. Root-cause verification (Agent E) is judgment, not search: run it inline.
+- **Inline** (below the threshold: one area and at most 8 relevant files): run the checks below yourself with Read, Grep, `gh` and `git`, in parallel tool calls. A subagent starts cold and re-derives context you already hold.
+- **Recon agent** (at least 2 areas, or more than 8 relevant files; 8 is a starting point, not a measured value): launch one agent for the code, plus a second only for an independent area such as the backend. Each is a generic subagent (a read-only type where the host has one) on a mid-tier model named at launch, never inherited. It gets the absolute path of `references/recon-agent.md` ("cannot read it: reply `PROMPT NOT READ` and stop"), the issue text, its area and the project root. Do not open that file yourself. While it runs, do your own checks without repeating its search; afterwards re-read only the files you will change.
+- **Fallback**: no subagents on this host, permission denied, or `PROMPT NOT READ`: run the same checks inline and say so in the report.
 
-**Agent A: Issue + epic**
-
-- The issue JSON from Phase 0: title, full body, acceptance criteria, linked issues, labels.
-- `<epic_number>` given: `gh issue view <epic_number> --json title,body,state,comments`. Otherwise search the body for "Part of #NNN" and read that issue.
-- Prerequisites ("requires #NNN", `Depends on`): is each still open?
-- Read the resolution comments of every closed decision issue the body or its comments link, plus every issue that cites this one: `gh issue list --state all --search "#<issue_number> in:body,comments"`. A decision's resolution often names the tickets it binds without being linked back. They hold the decisions the plan must honour.
-- **Sentry ID or link in the body**: read `references/sentry.md` §Fetch the event, if a Sentry tool is available.
-
-**Agent B: Code referenced in the issue**
-
-- Extract every file path mentioned in the issue body.
-- Read those files plus the obvious neighbours (feature: the overlay if it is about a chart, the provider if it is about a widget; bug: every reader and writer of the field or state involved). Grep every caller of what you would touch.
-- Search the repo for partial implementations using keywords from the issue title.
-- **Existing dependencies before new math.** For every calculation the plan would hand-write (geometry, unit conversion, parsing, date/time), grep the `pubspec.yaml` dependencies of the touched packages for a library that offers it, then read the pinned version's source in the pub cache for the function and its edge behaviour. Hand-write what no dependency offers, and name those parts in the plan.
-- **Helper warnings before bypassing it.** When the plan skips a shared helper (an animation, a loader, a guard) to do the work another way, read the helper's doc comment and its tests: every warning in them goes into `## Unverified` (or `## Decisions to honour` when the behaviour is a contract), with what would settle it.
-- **Don't assume Dart-only.** The repo can hold backend code beside the app (`functions/`, `scripts/`, `server/`). If the issue talks about an external trigger, webhook or backend, check whether such a directory exists before calling it out of scope.
-- Feature/task only: check whether a shared package (profile: `shared package`) already partially covers the work.
-
-**Agent C: Shared package + workspace context** *(feature/task/epic; skip or shrink for a bug isolated to one file)*
-
-- Read the shared package's `pubspec.yaml` and entry point (from the profile).
-- Check whether the needed dependencies are already present across the apps' pubspecs.
-- Identify a prior architectural pattern to follow as reference.
-
-**Agent D: Build environment state** *(feature/task/epic)*
-
-- Generated code: per the profile, or `git check-ignore -v <a .g.dart path>`. Gitignored and nothing generated yet: the regen command is **step 0** of the plan, before any implementation.
-- Package APIs the plan names: run the **API check** below (it runs for bugs too).
-
-**Agent E: Root-cause verification** *(replaces Agent D for bugs)*
-
-The issue narrates a cause ("trigger X doesn't do Y", "field Z is missing"). **Do not treat it as established.** Verify it against the code:
-
-- `git log --oneline -- <file>` and `git log -L <lines>:<file>`: was the behaviour already fixed by a commit after the event or issue date?
-- Read the current code at the cited location and confirm the defect line by line, not just "plausible".
-- The code **contradicts** the narrative (the issue says the trigger never writes the error field, the code always writes it): that is a **mismatch for Phase 2**, not a detail to drop.
-- A linked Sentry event exists: run `references/sentry.md` §Root-cause cross-checks.
-
-**API check** *(every issue type, before Phase 4: the plan names a package symbol)*
-
-List every package symbol the plan will call, import or read: class, method, parameter, enum, field, import path. A package already in `pubspec.yaml` counts as much as a new one. Settle three facts per symbol, at the version in the project's `pubspec.lock` (its location is in the profile):
-
-- **Exists.** Read the source in the pub cache (`hosted/pub.dev/<package>-<version>/lib` under the pub cache directory of this OS).
-- **Reachable.** Which package to import it from: grep the `export` lines of `lib/<package>.dart`; the symbol can live in a transitive package the one you depend on does not re-export. A widget can also keep what you want in a private field: read the constructor and the fields, not only the docs.
-- **Meaning.** What a mode, default or parameter does and gives up. When `ctx7` (or another docs tool) is available, ask it (`npx ctx7@latest library "<Name>" "<question>"`, then `docs <libraryId> "<question>"`, at most 3 commands per question); the pub-cache source answers Exists and Reachable.
-
-A symbol you could not open goes in `## Unverified`, with the plan line that depends on it. One that does not exist in the pinned version gets a concrete alternative in the plan.
-
-**Doc gates** *(every issue type, before Phase 4)*
-
-Walk each "Before X, read Y" line of the loaded `CLAUDE.md` / `AGENTS.md` files and of the profile's `doc gates`, and ask whether the plan touches its trigger (a repository layer, a logging call, generated code, a role or capability, an external call). For each trigger the plan touches, open the doc now. `## Context` then names the doc and the rule from it that shaped the plan. A doc you could not open goes in `## Unverified`. Done when every triggered doc is opened or listed there.
+Read `references/recon.md` now, when this phase starts, even if you read it before a compaction. It holds the checks: A (issue and epic), B (referenced code), C (shared package), D (build environment), E (root-cause verification, replaces D for bugs), then the **API check** and the **doc gates**, both run for every issue type before Phase 4.
 
 ---
 
@@ -133,12 +84,12 @@ An open `Depends on` in the starter format **stops** here: report it, do not pla
 
 **D. Scope creep.** Narrow acceptance criteria but the context pushes toward more? Call it out; put the extra in the plan as OUT OF SCOPE.
 
-**E. Unverified claim (bug).** Is the narrated root cause (Agent E) confirmed by the current code, or disproven/stale? Always report the outcome, even when confirmed:
+**E. Unverified claim (bug).** Is the narrated root cause (Check E) confirmed by the current code, or disproven/stale? Always report the outcome, even when confirmed:
 > ⚠ **Issue claims X as the cause. Verification at `<file>:<lines>` (commit `<hash>`) shows Y: [confirmed / disproven / partially true]. Plan proceeds on [issue narrative / code evidence].**
 
 If the code disproves the narrated cause and there is no solid alternative, say so before writing the plan. Do not force a narrative the facts do not support.
 
-**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it.
+**Recon changed the cause or the scope** (any of A-E): draft the corrected issue body and the changelog line to a temporary file (`issue<N>_body.md` in the OS temp dir) and show both in the Phase 3 round. `gh issue edit <N> --body-file <file>` runs only after the user accepts: the issue stays the source of truth, and the question that hangs off the new outcome is asked after it. Host already in plan mode: write no temporary file and edit no issue yet. Show the draft in the round, put the accepted body in the plan, and list the `gh issue edit` in `## Pre-flight` right after `git start`, to run once the plan is approved. The accepted draft counts as the new outcome for the questions that hang off it.
 
 ---
 
@@ -174,7 +125,7 @@ No open-ended questions. Each option needs a clear description of what it implie
 | **Integration point** | Where in the UI, if the issue doesn't specify |
 | **Prerequisites** | A prerequisite is open: unblock strategy or temporary mock |
 | **Feature scope** | Edge behaviours the issue doesn't cover (empty state, network error) |
-| **Root cause (bug)** | Agent E can't confirm the cause, or needs external data before deciding the fix |
+| **Root cause (bug)** | Check E can't confirm the cause, or needs external data before deciding the fix |
 | **Fix scope (bug)** | Backend + client vs one side; optional hardening in or out |
 
 ### Don't ask about
@@ -189,82 +140,7 @@ No open-ended questions. Each option needs a clear description of what it implie
 
 Once the questions are answered, enter plan mode (or write the plan for explicit approval) and write it to the host's plan file. The terminal state is the host's plan-approval step, never a free-text "ok?".
 
-The plan must contain:
-
-```
-## Context
-Why this change exists: problem, motivation, expected outcome. Reference to the issue and epic.
-If a bug: what Agent E confirmed or disproved. Names each doc gate opened and the rule it gave.
-
-## Decisions to honour
-Each decision the issue, its epic or a linked decision issue already made (including `Binding decisions`):
-one line with the decision, its source (#NNN), and the Verification step that goes red if the code breaks it.
-Take them from the linked issues' resolution comments, not their titles. Write "none" only after reading
-every closed linked issue. When the design you are planning breaks one, say so to the user in this turn
-(Phase 3 question or the plan note), before the plan is final.
-
-## Unverified
-Every causal or factual claim in Context is either observed (file:line, event, command output) or listed here:
-a cause attributed by elimination, an event or stack trace you could not fetch, an API you did not open, an
-assumption about behaviour on a real device, a guard, redirect or gate whose entry paths (cold load,
-in-session navigation) you did not each trace to the guarded line. One line each: the claim, why it is
-unobserved, what would settle it. Write "none" only after walking Context line by line.
-
-## Scope guardrails
-Explicit list of what is OUT OF SCOPE (the issue's `Out of scope` first). Each item justified in one line.
-
-## Pre-flight (first execution action)
-  git start <type> <issue_number>_<snake_case slug, 3-5 words from the title> --json
-Type from the label: "bug" → bugfix; "feature"/"task"/other → feature. Never default a bug to feature.
-(An epic has no branch.) git-flow aliases are mandatory (Phase 0).
-
-## Files
-### CREATE: full path, the file's responsibility
-### MODIFY: full path, what changes and why
-### CREATE or MODIFY: docs/agents/dev-issue.md, when the profile is missing or a fact in it is stale
-### MODIFY: the changelog the profile names, per its policy
-
-## Public API (if widget/model/service)
-Constructor, params, types, typedefs, defaults, callback signatures.
-
-## Implementation strategy
-For every non-trivial file: key approach + 1-line rationale. Reference reusable existing files (with path).
-
-## Verification
-0. Generated code gitignored and not yet built: the profile's regen command once, BEFORE any implementation.
-0a. After implementation, regenerate changed providers/models with the profile's regen command; `git status`
-    afterwards (a build can delete committed generated files or churn line endings). i18n sources edited:
-    the profile's i18n command after it.
-1. Branch created (pre-flight).
-2. Dependencies resolved (`flutter pub get`, or the workspace bootstrap).
-3. Analyze the touched files, test files included: ZERO errors. It only sees files that exist, so run it once
-   the tests are written. The repo may not be analyze-clean: a diagnostic is pre-existing when its line lies
-   outside the `+` ranges of `git diff -U0`. Use the profile's analyze command; without one,
-   `dart analyze --no-fatal-warnings <files>` (explicit files, never directories).
-3a. Format the lines you added with the profile's format command (a skipped run ships unformatted lines).
-4. Run the tests: all green.
-5. Backend code touched: its build/lint on the touched files.
-6. The issue's `How to verify` commands, exactly as written, with their output.
-7. Changelog policy from the profile applied (entry present, linted).
-7a. Every line under "Decisions to honour" has a test or a manual step that proves it; name it here.
-    Close-out, before `git c`: re-read those lines against the diff and report each to the user as the test
-    that now covers it (file and name) or `manual, not run`; a test the plan promised and the diff lacks is
-    written first, or reported as undelivered in that message. Then re-read `## Implementation strategy`,
-    `## Scope guardrails` and the test levels in `## Files` against the diff. Every choice the diff made that
-    the plan did not state (a rule applied more strictly or loosely, another source or algorithm, a test at
-    another level) goes in that same message as a deviation: the choice, the alternative, a recommendation.
-    A deviation already raised in chat during the work is listed again with the answer.
-7b. Every acceptance criterion and definition-of-done item maps to evidence (file and line, command output,
-    test name) in that same message. A criterion with no evidence is listed as not verified.
-7c. Lessons (`references/project-profile.md` §Lessons): in the same message, propose at most 2 lines for
-    `## Lessons`, or none. They are written only if the user says yes, and go into the same commit.
-8. Local gate: the project has `tool/check.dart` → `dart run tool/check.dart` on the final commit, exit 0,
-   and only then `git finish`. In projects derived from the starter a hook refuses `git finish` otherwise.
-   Other local gate in the profile: run that instead.
-9. Close: `git c -m "<message>" --json`, then `git finish --json` (merge into `develop`, `Close #N`).
-```
-
-Before writing the plan's `## Files`, Glob the test folder for each touched lib file. Tests usually mirror `lib/`, but the folder can differ, and fakes or robots beside it (`*_fakes.dart`, `*_robot.dart`) are reusable. An existing test file is a MODIFY.
+Read `references/plan.md` now, when this phase starts, even if you read it before a compaction. It holds what the plan must contain.
 
 ---
 
@@ -281,9 +157,15 @@ Surface to the user **only** an answer that carries real signal (an actual risk,
 
 ---
 
+## CLOSE-OUT: report, commit, gate, merge
+
+Read `references/close-out.md` now, when this phase starts, even if you read it before a compaction. The phase starts once the implementation is verified, before the first `git c`. The order holds whatever else happens, for a one-line bug too: the verifier (step 7; when it does not apply, the report says why); then the report of steps 7a-7d, sent in chat, with every deviation from the approved plan, and the turn ends there; after the user replies, `git c -m "<message>" --json`; then the local gate, exit 0, on that commit; only then `git finish --json`. No `git c` runs in the turn that sends that report.
+
+---
+
 ## PHASE 6: Closing an epic (when the user asks for it)
 
-Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its state, then take the epic's **Completion Criteria** one by one. Each gets evidence (file and line, command output, issue state), read, not counted: a `grep -c` of an issue number proves nothing about a doc. A criterion with no evidence goes in the close comment as not verified, with what would settle it. The comment is in the issue's language; the user hears the same list in chat.
+Read `references/epic.md` now, when this phase starts, even if you read it before a compaction.
 
 ---
 
@@ -292,17 +174,18 @@ Before `gh issue close <epic>`: `gh issue view` every linked sub-issue for its s
 - **Preconditions first**: no git-flow aliases, no plan. Stop with the install pointer; never install them yourself.
 - **Branch in the plan, not before**: the branch is the first execution action, after approval.
 - **Branch type = issue label**: bug → bugfix, everything else → feature.
-- **Local gate before the merge**: `tool/check.dart` (or the profile's gate) green on the final commit, then `git finish`.
+- **Local gate before the merge**: `git c`, then `tool/check.dart` (or the profile's gate) green on that commit, then `git finish`.
 - **The repo is the truth, the profile a cache**: a stale convention is fixed through the plan, not worked around.
-- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes.
+- **Learn on the project, never in the skill**: facts and lessons go to `docs/agents/dev-issue.md`; lessons only on the user's yes. Friction in the skill's own flow goes to the toolkit repo (7d), also only on the user's yes.
 - **Scope first, then the frontier**: Phase 2 mismatches are round 1; never ask a question whose options depend on an unanswered one; never reopen a `Binding decision`.
 - **Never trust a narrated root cause without verification (bug)**: read the current code and git history of the cited file before planning a fix.
 - **Don't assume Dart-only**: check for backend code (`functions/`, `scripts/`) before declaring something out of the repo.
 - **Every question carries a recommendation**: guide the user, don't offload the decision.
+- **Report before commit**: the 7a-7d report ends the turn; the first `git c` comes after the user replies.
 - **Plan approval is the gate**: no free-text "ok?".
 - **No goldplating**: don't add features or refactors the issue didn't ask for.
 - **Deviations go to the user, in chat**: when the code cannot meet a "Decisions to honour" line, or you notice the approved plan breaks one, stop and tell the user in that turn with the alternatives and a recommendation. The same holds for any behaviour you are about to implement that the plan states differently or not at all: raise it the moment you choose; 7a is the backstop. A code comment or a plan footnote does not count as telling them.
 - **Verify APIs before planning around them**: every package symbol the plan names goes through the **API check** in Phase 1, not during implementation.
 - **Null-safe Dart**: never `.catchError((_) => null)` on `Future<T?>`; use try/catch, the runtime rejects a bare `null` return from the handler.
 - **Riverpod autoDispose in tests**: `container.listen(provider, cb)` without assigning gets garbage-collected immediately; always `final sub = container.listen(...); try { await ... } finally { sub.close(); }`.
-- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do.
+- **Other skills, when installed**: `superpowers:brainstorming` and `superpowers:writing-plans` are replaced by Phase 3 and Phase 4 inside this skill; at execution, test-first and verify-before-completion habits apply. Absent: nothing to do. `retro`: step 7c.

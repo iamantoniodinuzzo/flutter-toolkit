@@ -1,8 +1,8 @@
 {
   "skills": {
     "dev-issue": {
-      "commit": "bd6f841e58c9e183ddf63657e3ae9883d586269f",
-      "computedHash": "0e1a5323a064ee9962401bedd255cb83863cd41815e2f280ae59bd60d3830112",
+      "commit": "49a637f955729127296dc2f6402704df854b9b64",
+      "computedHash": "f2a7c03b8a4ff9b6788d68c2bd4e50f9cb548574a0c3f9d96972e1a65b708742",
       "skillPath": "skills/dev-issue/SKILL.md",
       "source": "iamantoniodinuzzo/flutter-toolkit",
       "sourceType": "github"
