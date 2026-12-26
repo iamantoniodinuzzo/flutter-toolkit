@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `dev-issue`: `SKILL.md` is a core under 20,000 characters, so a compaction no longer cuts off the late steps. The
+  Phase 1 checks, the plan template, close-out steps 7a-9 and epic closing moved to `references/`, each read when its
+  phase starts. No rule changed, except that the final report now suggests a fresh session for follow-up work. (#142)
+
 ## [4.2.2] - 2026-12-24
 
 ### Added
