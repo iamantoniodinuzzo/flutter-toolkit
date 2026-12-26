@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-26
+
 ### Added
 
 - `dev-issue`: two read-only subagents, with their prompts in the skill folder. A recon agent (a second one only for an
