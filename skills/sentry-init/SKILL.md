@@ -12,6 +12,14 @@ Use the current agent's native file, search, shell, and question tools; plain-te
 
 Bootstraps the Sentry Flutter SDK in an existing Flutter project that uses Riverpod and GoRouter. Run all phases in order; each phase is idempotent — if the target already has partial Sentry setup, report deltas only, do not duplicate.
 
+## Starter projects
+
+Check this first. If the target has `docs/agents/addon-contract.md`, it was derived from a starter template that
+already owns logging, error capture and start-up: read `references/starter-path.md` now and follow it
+**instead of** everything below. Without that file, skip this section.
+
+## Bundled references
+
 Before coding anything, load the bundled references in parallel:
 
 - `references/initialization-flow.md`

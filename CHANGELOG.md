@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `sentry-init` installs into flutter-repo-starter projects through their add-on contract: a `CrashReporter` behind the existing seam, with no logger decorator and no Sentry in debug sessions.
+
 ## [4.3.0] - 2026-12-26
 
 ### Added
