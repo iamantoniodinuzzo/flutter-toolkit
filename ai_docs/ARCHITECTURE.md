@@ -12,7 +12,7 @@ This is a **toolkit repo** — the actual Flutter app lives elsewhere (for examp
 |---|---|
 | `agents/` | Custom Claude Code subagent definitions (`.md` with frontmatter) |
 | `skills/` | Shared skills invoked through the current host agent |
-| `.codex-plugin/` | Native Codex manifest with the 22 active skill directories |
+| `.codex-plugin/` | Native Codex manifest with the 23 active skill directories |
 | `.agents/plugins/` | Native Codex marketplace pointing to this repository root |
 | `.claude-plugin/` | Claude Code plugin manifest (`marketplace.json`, `plugin.json`) |
 | `ai_docs/` | Architecture, rules, and contributor docs (loaded on demand) |
@@ -24,7 +24,7 @@ flowchart LR
     subgraph Repo["flutter-toolkit toolkit"]
         plugin[".claude-plugin/\nmarketplace.json + plugin.json"]
         agents["agents/\nriverpod-reviewer\nprompt-engineer"]
-        skills["skills/\nscaffold-feature · unit-test\nflutter-analyze-targeted · flutter-go-router\nflutter-melos-workspace · generate-widget-tests\nmaestro-screenshot-flow · audit-presentation-layer\naudit-domain-layer · audit-data-layer\naudit-application-layer · audit-feature\nsentry-init · flutter-flavors · second-opinion\nretro · tune-setup · dev-issue · force-update-init
+        skills["skills/\nscaffold-feature · unit-test\nflutter-analyze-targeted · flutter-go-router\nflutter-melos-workspace · generate-widget-tests\nmaestro-screenshot-flow · audit-presentation-layer\naudit-domain-layer · audit-data-layer\naudit-application-layer · audit-feature\nsentry-init · flutter-flavors · second-opinion\nretro · tune-setup · dev-issue · force-update-init · firebase-init
 asset-preload-init · web-loader-init · page-transitions-init"]
         aidocs["ai_docs/\nARCHITECTURE · FLUTTER_RULES\nGIT_WORKFLOW · CONTRIBUTING"]
     end
@@ -58,6 +58,7 @@ asset-preload-init · web-loader-init · page-transitions-init"]
 | `sentry-init` | Bootstrap `sentry_flutter`: installs deps, patches `main.dart`, wires GoRouter observer, Riverpod error capture (LoggerService decorator or a scaffolded ErrorLogger sink), beforeSend/sampling policy, web BetterFeedback, release-upload checklist |
 | `flutter-flavors` | Init dev/stg/prod flavors (flutter_flavorizr targeted processors, or manual fallback) across Android/iOS/Web + VSCode/Android Studio IDE config; detects an existing partial/broken setup and switches to an AUDIT+FIX branch against a bundled rule catalog; optional multi-project Firebase; starter path on flutter-repo-starter projects (environments and brands over `AppEnv` and `BrandConfig`) |
 | `force-update-init` | Bootstrap `force_update_helper`: installs deps, patches `AndroidManifest.xml`, wires `ForceUpdateWidget` into `MaterialApp.builder`/GoRouter, sets up a remote `required_version` source (GitHub Gist, Firebase Remote Config, or a scaffolded Dart Shelf backend), handles non-store distribution (Firebase App Distribution, TestFlight, enterprise); or audits an existing setup against the two silent failure modes (missing `APP_STORE_ID`, missing Android `<queries>` intent); starter path on flutter-repo-starter projects (`AppVersionGate` seam, no `force_update_helper`) |
+| `firebase-init` | Firebase as the backend of a flutter-repo-starter project: `FirebaseAuthRepository` behind the existing `AuthRepository`, start-up with emulator support, `keepAlive` SDK providers, optional Firestore (error mapping, items repository), Storage, Remote Config, Messaging; stops without the add-on contract |
 | `asset-preload-init` | Inventory assets by loader/cache, generate only the needed first-frame warm-up (SVG `loadBytes(null)` with error handling at creation; `precacheImage` for raster), report oversized/unused assets; AUDIT mode checks existing warm-ups against `ASSET-01..04` in `audit-presentation-layer` |
 | `page-transitions-init` | Generate an adaptive `PageTransitionsTheme` (Android zoom / iOS Cupertino, instant on web/desktop), wire it into every light and dark theme, opt-in router migration off the `NoTransitionPage` helper; AUDIT mode maps to `ROUTER-03` in `audit-presentation-layer` |
 | `web-loader-init` | Scaffold a Flutter web boot loader (overlay + staged progress bar, no Dart): patches `web/index.html`, writes `style.css` and an IIFE-wrapped `flutter_bootstrap.js` that removes the loader on `flutter-first-frame`, conditional `serviceWorkerSettings`; AUDIT mode checks an existing loader against `WEB-02` in `audit-presentation-layer` |

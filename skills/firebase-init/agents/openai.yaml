@@ -1,0 +1,4 @@
+interface:
+  display_name: "Firebase Init"
+  short_description: "Flutter toolkit: firebase init"
+  default_prompt: "Use $firebase-init to handle the requested firebase init task."
