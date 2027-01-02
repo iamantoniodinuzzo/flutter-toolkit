@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `firebase-init`: installs Firebase as the backend of a flutter-repo-starter project. Firebase Auth replaces the
+  in-memory `AuthRepository` with no change above `data/`, with emulator support, SDK providers and optional Firestore,
+  Storage, Remote Config and Messaging. The Firebase config is committed (ADR 0018). (#116)
 - `sentry-init` installs into flutter-repo-starter projects through their add-on contract: a `CrashReporter` behind the existing seam, with no logger decorator and no Sentry in debug sessions.
 - `flutter-flavors` on flutter-repo-starter projects: environments and brands become flavors that set `ENV` and `BRAND`,
   with one entry point per flavor over the unchanged `main.dart`, and a test that keeps native names equal to `BrandConfig`.
