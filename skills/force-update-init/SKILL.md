@@ -1,6 +1,6 @@
 ---
 name: force-update-init
-description: "Bootstrap force update in a Flutter app using force_update_helper — installs deps, patches AndroidManifest.xml for url_launcher, wires ForceUpdateWidget into MaterialApp.builder (or GoRouter), sets up a remote required_version source (GitHub Gist, Firebase Remote Config, or a scaffolded Dart Shelf backend), handles non-store distribution (Firebase App Distribution, TestFlight, enterprise, POC), and audits an existing setup for the two silent failure modes — missing APP_STORE_ID and a missing Android <queries> intent. Use when the user says \"aggiungi force update\", \"add force update\", \"blocca le vecchie versioni\", \"force gli utenti ad aggiornare\", \"require a minimum app version\", \"block outdated app versions\", or asks to set up a mandatory update prompt."
+description: "Bootstrap force update in a Flutter app using force_update_helper — installs deps, patches AndroidManifest.xml for url_launcher, wires ForceUpdateWidget into MaterialApp.builder (or GoRouter), sets up a remote required_version source (GitHub Gist, Firebase Remote Config, or a scaffolded Dart Shelf backend), handles non-store distribution (Firebase App Distribution, TestFlight, enterprise, POC), and audits an existing setup for the two silent failure modes — missing APP_STORE_ID and a missing Android <queries> intent. Use when the user says \"aggiungi force update\", \"add force update\", \"blocca le vecchie versioni\", \"force gli utenti ad aggiornare\", \"require a minimum app version\", \"block outdated app versions\", or asks to set up a mandatory update prompt. On a flutter-repo-starter project (add-on contract) it implements the AppVersionGate seam instead, without force_update_helper."
 user-invocable: true
 ---
 
@@ -9,6 +9,14 @@ user-invocable: true
 ## Runtime and resources
 
 Use the current agent's native file, search, shell, and question tools; plain-text questions and direct sequential scans are valid fallbacks. Subagents are optional and require host permission. Bundled paths below are relative to this installed skill directory; application paths are relative to the target Flutter project. Resolve sibling skills through the installed skill registry (or sibling directories), never by assuming a `skills/` folder in the application. If a required dependency is absent, name it and report the affected step as unavailable; never invent its rules or claim complete coverage.
+
+## Starter projects
+
+Check this first. If the target has `docs/agents/addon-contract.md`, it was derived from a starter template that
+already asks for the version and shows the block screen: read `references/starter-path.md` now and follow it
+**instead of** everything below. Without that file, skip this section.
+
+## Overview
 
 Bootstraps force update in an existing Flutter project using the [force_update_helper](https://pub.dev/packages/force_update_helper) package (course shape: Andrea Bizzotto, *Flutter in Production*). Run phases in order; the skill first classifies the project as INIT (nothing wired yet) or AUDIT (partial/complete setup already present) and follows the matching branch below.
 

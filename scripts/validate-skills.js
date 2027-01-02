@@ -94,7 +94,7 @@ function validate(root = path.resolve(__dirname, '..')) {
       'audit-application-layer/rules/patterns/error-logging-contract.md', 'unit-test/patterns/error-logging-contract.md']],
     ['scaffold-feature/references/codegen.md', ['sentry-init/references/codegen.md']],
     ['scaffold-feature/references/starter-contract.md', ['sentry-init/references/starter-contract.md',
-      'flutter-flavors/references/starter-contract.md']],
+      'flutter-flavors/references/starter-contract.md', 'force-update-init/references/starter-contract.md']],
     [`${patterns}/feature-creation.md`, ['audit-domain-layer/rules/patterns/feature-creation.md',
       'audit-application-layer/rules/patterns/feature-creation.md']],
     [`${patterns}/repository-pattern.md`, ['audit-domain-layer/rules/patterns/repository-pattern.md',
