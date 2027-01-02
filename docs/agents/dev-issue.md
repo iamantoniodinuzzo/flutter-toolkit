@@ -31,3 +31,5 @@ Read by the `dev-issue` skill. Facts are a cache: the repo wins. Update through 
 - A "skip this section" gate in a skill needs a heading right after it, or it swallows the next steps. (#113 in this project)
 - Headless trial on a derived project: allow `fvm`, `dart` and `flutter` for Bash and PowerShell, or every command can be refused and the run proves nothing. (#114 in this project)
 - `flutter test <dir> <file>` ran only the directory here: run a single test file in its own command. (#114 in this project)
+- Shipped tests run as a debug build, so check anything behind `kDebugMode` with a temporary probe of the wired provider. (#115 in this project)
+- A headless prompt saying 'do not ask' can skip a skill's preconditions: test the stop with a neutral prompt. (#115 in this project)
