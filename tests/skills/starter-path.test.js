@@ -12,6 +12,7 @@ const read = file => fs.readFileSync(path.join(root, 'skills', file), 'utf8');
 // the generic detection misreads a correct starter.
 const skills = {
   'sentry-init': ['Before coding anything, load the bundled references', '## Phase 0'],
+  'flutter-flavors': ['## Rule and reference sources', '## Phase 0'],
 };
 
 for (const [name, later] of Object.entries(skills)) {

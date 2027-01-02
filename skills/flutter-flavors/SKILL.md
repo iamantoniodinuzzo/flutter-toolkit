@@ -1,6 +1,6 @@
 ---
 name: flutter-flavors
-description: "Initialize flavors (dev/stg/prod) in a Flutter project, or audit and fix an existing partial/broken flavor setup — Android (build.gradle.kts, AndroidManifest), iOS (xcconfig, xcscheme, Info.plist), Web (--dart-define WEB_FLAVOR workaround), multiple entry points (main_*.dart), IDE config (VSCode launch.json, Android Studio .idea/runConfigurations), and optional multi-project Firebase (flutterfire configure per flavor). Detects project state first and branches into an INIT flow (flutter_flavorizr with targeted processors, or manual fallback) or an AUDIT+FIX flow against a bundled rule catalog. Use proactively when the user says \"aggiungi flavor a questa app\", \"inizializza flavors\", \"setup dev/stg/prod\", \"flutter_flavorizr\", \"audit flavors\", \"i miei flavor sono rotti\", \"add flavors to this Flutter app\", \"set up flavors\", \"fix my flavor setup\", \"flavor configuration is broken\", or asks to distinguish flavors from dart-defines."
+description: "Initialize flavors (dev/stg/prod) in a Flutter project, or audit and fix an existing partial/broken flavor setup — Android (build.gradle.kts, AndroidManifest), iOS (xcconfig, xcscheme, Info.plist), Web (--dart-define WEB_FLAVOR workaround), multiple entry points (main_*.dart), IDE config (VSCode launch.json, Android Studio .idea/runConfigurations), and optional multi-project Firebase (flutterfire configure per flavor). Detects project state first and branches into an INIT flow (flutter_flavorizr with targeted processors, or manual fallback) or an AUDIT+FIX flow against a bundled rule catalog. Use proactively when the user says \"aggiungi flavor a questa app\", \"inizializza flavors\", \"setup dev/stg/prod\", \"flutter_flavorizr\", \"audit flavors\", \"i miei flavor sono rotti\", \"add flavors to this Flutter app\", \"set up flavors\", \"fix my flavor setup\", \"flavor configuration is broken\", or asks to distinguish flavors from dart-defines. On a flutter-repo-starter project (add-on contract) it maps flavors and brands onto AppEnv and BrandConfig."
 user-invocable: true
 ---
 
@@ -17,6 +17,12 @@ change goes through targeted processors or hand-written patches, never a full re
 flavorizr invocation also always carries `-f`/`--force` — without it the tool's confirm prompt
 crashes outright in a non-interactive shell (see `references/flavorizr-processors.md`); piping
 input does not help, only `-f` does.
+
+## Starter projects
+
+Check this first. If the target has `docs/agents/addon-contract.md`, it was derived from a starter template that
+already owns start-up, environment and branding: read `references/starter-path.md` now and follow it
+**instead of** everything below. Without that file, skip this section.
 
 ## Rule and reference sources
 

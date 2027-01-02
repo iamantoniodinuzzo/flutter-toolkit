@@ -29,3 +29,5 @@ Read by the `dev-issue` skill. Facts are a cache: the repo wins. Update through 
 - When a headless run shows a skipped step, run the `develop` copy of the skill the same way before blaming the change. (#142 in this project: the missing close-out report happened with the old skill too.)
 - From Git Bash on Windows, `flutter pub add 'x:^1.0'` loses the `^` and pins the version: write the constraint into `pubspec.yaml`. (#113 in this project)
 - A "skip this section" gate in a skill needs a heading right after it, or it swallows the next steps. (#113 in this project)
+- Headless trial on a derived project: allow `fvm`, `dart` and `flutter` for Bash and PowerShell, or every command can be refused and the run proves nothing. (#114 in this project)
+- `flutter test <dir> <file>` ran only the directory here: run a single test file in its own command. (#114 in this project)
